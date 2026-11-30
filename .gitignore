@@ -1,0 +1,8 @@
+# 생성물 — node tools/build-emails.js 로 다시 만들 수 있음
+dist/
+tools/qa/dedupe-plan.json
+.vercel/
+node_modules/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db

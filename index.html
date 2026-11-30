@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily 中文 · 사내 중국어 학습지</title>
+  <meta name="description" content="매일 아침 메일로 받는 사내 중국어 학습지. 이야기·단어·대화·한자 풀이·유행어를 하루 15분 텍스트로 공부합니다.">
+  <meta name="theme-color" content="#A3201B">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23A3201B'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23FFF7EE' font-family='serif'%3E中%3C/text%3E%3C/svg%3E">
+  <!-- 웹폰트 (사내망에서 막히면 시스템 글꼴로 자동 대체) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&family=Noto+Serif+SC:wght@600;700&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip" href="#app">본문으로 건너뛰기</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="#/" aria-label="Daily 中文 홈">
+        <span class="seal" aria-hidden="true">中</span>
+        <span><b>Daily 中文</b><small>사내 중국어 학습지</small></span>
+      </a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="메뉴" aria-expanded="false" aria-controls="nav">☰</button>
+      <nav class="nav" id="nav" aria-label="주요 메뉴">
+        <a href="#/today" data-nav="today">오늘의 학습</a>
+        <a href="#/beginner" data-nav="course">과정</a>
+        <a href="#/buzz" data-nav="corners">코너 모음</a>
+        <a href="#/notebook" data-nav="notebook">내 단어장 <span class="badge" id="nbCount"></span></a>
+        <a href="#/speak" data-nav="speak">발음 챌린지</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"></main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span class="legend">성조 색 <span class="t1">1성 ā</span><span class="t2">2성 á</span><span class="t3">3성 ǎ</span><span class="t4">4성 à</span><span class="t0">경성 a</span></span>
+      <span>Daily 中文 · 학습 기록은 이 브라우저에만 저장됩니다</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="data/curriculum.js"></script>
+  <script src="data/beginner-1.js"></script>
+  <script src="data/beginner-2.js"></script>
+  <script src="data/beginner-3.js"></script>
+  <script src="data/beginner-4.js"></script>
+  <script src="data/beginner-5.js"></script>
+  <script src="data/beginner-6.js"></script>
+  <script src="data/intermediate-1.js"></script>
+  <script src="data/intermediate-2.js"></script>
+  <script src="data/intermediate-3.js"></script>
+  <script src="data/intermediate-4.js"></script>
+  <script src="data/intermediate-5.js"></script>
+  <script src="data/intermediate-6.js"></script>
+  <script src="data/intermediate-7.js"></script>
+  <script src="data/intermediate-8.js"></script>
+  <script src="data/intermediate-9.js"></script>
+  <script src="data/daily-extras.js"></script>
+  <script src="data/glossary.js"></script>
+  <script src="lib/shared.js"></script>
+  <script src="lib/dict.js"></script>
+  <script src="assets/core.js"></script>
+  <script src="assets/notebook.js"></script>
+  <script src="assets/writepad.js"></script>
+  <script src="assets/speech.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
