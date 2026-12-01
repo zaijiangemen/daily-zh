@@ -6,3 +6,5 @@ node_modules/
 .claude/settings.local.json
 .DS_Store
 Thumbs.db
+.supabase-token
+.supabase-db-password

@@ -26,7 +26,9 @@
   function toggleDone(level, day) {
     var s = doneSet(level), i = s.indexOf(day);
     if (i >= 0) s.splice(i, 1); else s.push(day);
-    DZ.store.set('done:' + level, s); return i < 0;
+    DZ.store.set('done:' + level, s);
+    if (DZ.cloud) DZ.cloud.setDone(level, day, i < 0);
+    return i < 0;
   }
   function currentDay() { return Math.max(1, DZ.todayDay(LV)); }
 
@@ -386,7 +388,10 @@
           answered++;
           var ex = qel.querySelector('.explain'); ex.hidden = false; ex.textContent = (pick === q.answer ? '정답! ' : '아쉬워요. ') + q.explain;
           document.getElementById('qScore').textContent = correct + ' / ' + L.quiz.length + ' 정답';
-          if (answered === L.quiz.length && correct === L.quiz.length) DZ.toast('🎉 퀴즈 만점!');
+          if (answered === L.quiz.length) {
+            if (DZ.cloud) DZ.cloud.setQuiz(id, day, correct, L.quiz.length);
+            if (correct === L.quiz.length) DZ.toast('🎉 퀴즈 만점!');
+          }
         };
       });
     });
@@ -446,7 +451,7 @@
     }).join('') : '<div class="empty"><div class="zh">词</div><p style="margin-top:8px">' + (all.length ? '조건에 맞는 단어가 없어요.' : '아직 담은 단어가 없어요. 학습지의 단어·대화에서 모르는 단어를 눌러 담아 보세요.') + '</p>' + (all.length ? '' : '<a class="btn primary" style="margin-top:18px" href="#/' + LV + '/' + currentDay() + '#sec-talk">오늘 대화 보러 가기</a>') + '</div>';
 
     app.innerHTML = wrapPage(
-      '<div class="nb-head" data-enter><div><div class="kicker">My Vocabulary</div><h1 style="margin-top:12px">내 단어장</h1><p class="lede" style="margin-top:10px">학습지에서 담은 단어가 모여요. 이 브라우저에만 저장되고 회사 서버로 전송되지 않아요.</p></div>' +
+      '<div class="nb-head" data-enter><div><div class="kicker">My Vocabulary</div><h1 style="margin-top:12px">내 단어장</h1><p class="lede" style="margin-top:10px">학습지에서 담은 단어가 모여요. ' + (DZ.cloud && DZ.cloud.user ? '계정에 저장돼 다른 기기에서도 볼 수 있어요.' : (DZ.cloud && DZ.cloud.enabled ? '지금은 이 브라우저에만 저장돼요. <a class="link" href="#/account">로그인</a>하면 어느 기기에서든 이어서 볼 수 있어요.' : '이 브라우저에만 저장돼요.')) + '</p></div>' +
         '<div class="stats"><div><b>' + all.length + '</b><span>담은 단어</span></div><div><b>' + (all.length - known) + '</b><span>외우는 중</span></div><div><b>' + known + '</b><span>외웠어요</span></div></div></div>' +
       '<form class="card add-form" id="addForm"><label class="field">한자<input name="zh" required placeholder="예: 经理" lang="zh-CN"></label><label class="field">병음<input name="py" placeholder="예: jīnglǐ"></label><label class="field">뜻<input name="ko" placeholder="예: 매니저"></label><button class="btn ink" type="submit">직접 추가</button></form>' +
       '<div class="nb-bar"><div class="seg" role="group" aria-label="보기">' + [['all', '전체'], ['learning', '외우는 중'], ['known', '외웠어요']].map(function (f) { return '<button type="button" data-f="' + f[0] + '" aria-pressed="' + (filter === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div>' +
@@ -586,6 +591,83 @@
     DZ.speakGame(document.getElementById('game'), { items: items, key: key });
   }
 
+  // ═════════════════ 로그인 · 내 학습 기록 ═════════════════
+  function viewAccount() {
+    setNav('account');
+    var cl = DZ.cloud;
+    if (!cl || !cl.enabled) {
+      app.innerHTML = wrapPage('<div class="card sec" style="max-width:620px"><h1 style="font-size:32px">로그인</h1><p class="muted" style="margin-top:12px">아직 로그인 서버가 연결되지 않았어요. 지금은 학습 기록이 이 브라우저에만 저장됩니다.</p></div>');
+      return;
+    }
+    if (!cl.ready) { app.innerHTML = wrapPage('<p class="muted">로그인 상태를 확인하는 중…</p>'); return; }
+    if (!cl.user) return viewLogin();
+
+    var stats = DZ.openLevels().map(function (l) {
+      var done = DZ.store.get('done:' + l.id, []).length, n = DZ.lessons(l.id).length;
+      return '<div class="card acct-stat"><span class="kicker">' + esc(l.name) + '</span><b>' + done + '<small> / ' + n + '일</small></b><div class="bar"><i style="width:' + Math.round(done / n * 100) + '%"></i></div></div>';
+    }).join('');
+    var quiz = DZ.store.get('quiz', {}), qc = 0, qt = 0, qn = 0;
+    Object.keys(quiz).forEach(function (k) { qc += quiz[k][0]; qt += quiz[k][1]; qn++; });
+    var words = DZ.nb.all(), known = words.filter(function (w) { return w.known; }).length;
+    var recent = Object.keys(quiz).map(function (k) { var p = k.split(':'); return { lv: p[0], day: +p[1], c: quiz[k][0], t: quiz[k][1] }; })
+      .sort(function (a, b) { return a.lv === b.lv ? b.day - a.day : (a.lv > b.lv ? 1 : -1); }).slice(0, 12);
+
+    app.innerHTML = wrapPage(
+      '<div class="nb-head" data-enter><div><div class="kicker">My Learning</div><h1 style="margin-top:12px">' + esc(cl.name || '학습자') + '님의 학습 기록</h1>' +
+        '<p class="lede" style="margin-top:10px">완료한 Day·퀴즈 결과·단어장이 계정에 저장돼서, 다른 PC나 휴대폰에서 로그인해도 이어서 공부할 수 있어요.</p></div>' +
+        '<button class="btn" type="button" id="logoutBtn">로그아웃</button></div>' +
+      '<div class="acct-grid">' + stats +
+        '<div class="card acct-stat"><span class="kicker">퀴즈 정답률</span><b>' + (qt ? Math.round(qc / qt * 100) + '<small>%</small>' : '–') + '</b><span class="small muted">' + qn + '개 Day 퀴즈 · ' + qc + ' / ' + qt + ' 정답</span></div>' +
+        '<div class="card acct-stat"><span class="kicker">내 단어장</span><b>' + words.length + '<small> 단어</small></b><span class="small muted">외웠어요 ' + known + '개</span></div>' +
+      '</div>' +
+      (recent.length ? '<h2 style="margin:36px 0 14px;font-size:22px">최근 퀴즈 결과</h2><div class="nb-list">' + recent.map(function (r) {
+        return '<a class="card nb-row" href="#/' + r.lv + '/' + r.day + '" style="text-decoration:none"><b>' + esc(lvName(r.lv)) + ' Day ' + r.day + '</b><span>' + esc((DZ.lessons(r.lv)[r.day - 1] || {}).title || '') + '</span><span class="chip ' + (r.c === r.t ? 'jade' : 'gold') + '">' + r.c + ' / ' + r.t + '</span></a>';
+      }).join('') + '</div>' : '') +
+      '<p class="small muted" style="margin-top:28px">공용 PC에서는 공부가 끝나면 꼭 로그아웃해 주세요. 로그아웃하면 이 브라우저에 남은 기록도 지워집니다(계정에는 그대로 남아요).</p>');
+    document.getElementById('logoutBtn').onclick = function () {
+      cl.logout().then(function () { DZ.toast('로그아웃했어요'); location.hash = '#/'; });
+    };
+  }
+
+  function viewLogin() {
+    var cl = DZ.cloud, mode = viewLogin.mode || 'login';
+    app.innerHTML = wrapPage(
+      '<div class="login-wrap" data-enter>' +
+        '<div><div class="kicker">Daily 中文 계정</div><h1 style="margin-top:12px">' + (mode === 'login' ? '다시 오셨네요' : '처음 오셨나요?') + '</h1>' +
+          '<p class="lede" style="margin-top:12px">이름과 생년월일만으로 ' + (mode === 'login' ? '로그인' : '가입') + '해요. 완료한 Day, 퀴즈 결과, 내 단어장이 계정에 저장돼 어느 기기에서든 이어서 공부할 수 있어요.</p>' +
+          '<ul class="login-notes"><li>생년월일은 서버에 저장되지 않아요. 로그인 확인용 암호로만 바뀌어 쓰여요.</li><li>이 브라우저에 쌓아 둔 기록은 로그인하면 계정으로 옮겨져요.</li><li>이름·생년월일을 아는 사람은 로그인할 수 있으니 공용 PC에서는 꼭 로그아웃하세요.</li></ul></div>' +
+        '<form class="card login-card" id="loginForm" novalidate>' +
+          '<div class="seg" role="tablist" aria-label="로그인 또는 가입"><button type="button" role="tab" data-m="login" aria-pressed="' + (mode === 'login') + '">로그인</button><button type="button" role="tab" data-m="signup" aria-pressed="' + (mode === 'signup') + '">처음이에요 (가입)</button></div>' +
+          '<label class="field">이름<input name="name" autocomplete="name" maxlength="20" required placeholder="예: 김민수"></label>' +
+          '<div class="err" id="eName" role="alert"></div>' +
+          '<label class="field">생년월일 8자리<input name="birth" inputmode="numeric" autocomplete="bday" maxlength="10" required placeholder="예: 19900115"></label>' +
+          '<div class="err" id="eBirth" role="alert"></div>' +
+          '<button class="btn primary" type="submit" id="loginBtn" style="width:100%;margin-top:18px">' + (mode === 'login' ? '로그인' : '가입하고 시작하기') + '</button>' +
+          '<div class="err" id="eForm" role="alert" style="margin-top:10px"></div>' +
+        '</form>' +
+      '</div>');
+    document.querySelectorAll('#loginForm [data-m]').forEach(function (b) {
+      b.onclick = function () { viewLogin.mode = b.dataset.m; viewLogin(); };
+    });
+    document.getElementById('loginForm').onsubmit = function (e) {
+      e.preventDefault();
+      var f = e.target, name = f.name.value.trim(), birth = cl.checkBirth(f.birth.value);
+      ['eName', 'eBirth', 'eForm'].forEach(function (id) { document.getElementById(id).textContent = ''; });
+      var bad = false;
+      if (!name || name.length < 2) { document.getElementById('eName').textContent = '이름을 2자 이상 입력해 주세요.'; bad = true; }
+      if (!birth) { document.getElementById('eBirth').textContent = '생년월일을 19900115처럼 8자리 숫자로 입력해 주세요.'; bad = true; }
+      if (bad) return;
+      var btn = document.getElementById('loginBtn'); btn.disabled = true; btn.textContent = '확인하는 중…';
+      (mode === 'login' ? cl.login(name, birth) : cl.signup(name, birth)).then(function () {
+        DZ.toast(mode === 'login' ? '환영해요, ' + name + '님!' : '가입 완료! 오늘부터 기록이 저장돼요');
+        location.hash = '#/account';
+      }, function (err) {
+        btn.disabled = false; btn.textContent = mode === 'login' ? '로그인' : '가입하고 시작하기';
+        document.getElementById('eForm').textContent = cl.friendly(err);
+      });
+    };
+  }
+
   // ═════════════════ 라우터 ═════════════════
   function route() {
     if (DZ.tts.ok) speechSynthesis.cancel();
@@ -596,6 +678,7 @@
     var p0 = parts[0];
     if (!p0) viewHome();
     else if (p0 === 'today') { location.replace('#/' + LV + '/' + currentDay()); return; }
+    else if (p0 === 'account' || p0 === 'login') viewAccount();
     else if (p0 === 'notebook') parts[1] === 'review' ? viewReview() : viewNotebook();
     else if (CORNERS[p0]) viewCorner(p0);
     else if (p0 === 'write') viewWrite(parts[1]);
@@ -613,6 +696,17 @@
     this.setAttribute('aria-expanded', String(open));
   };
   syncNav();
+  function syncAccount() {
+    var el = document.getElementById('acctLink'); if (!el) return;
+    var cl = DZ.cloud;
+    el.hidden = !(cl && cl.enabled);
+    el.textContent = cl && cl.user ? (cl.name || '내 계정') + ' 님' : '로그인';
+  }
+  if (DZ.cloud) {
+    DZ.cloud.onChange(function () { syncAccount(); if (/^#\/(account|login)/.test(location.hash)) route(); });
+    DZ.cloud.init();
+  }
+  syncAccount();
   window.addEventListener('hashchange', route);
   DZ.nb.badge();
   route();

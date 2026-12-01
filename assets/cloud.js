@@ -1,0 +1,166 @@
+/*
+ * 로그인 + 학습 기록 동기화 (Supabase)
+ *  · 이름 + 생년월일 → SHA-256 해시 → 내부용 이메일·비밀번호로 Supabase Auth 로그인
+ *    (생년월일은 서버에 보내지도 저장하지도 않습니다. 이름만 표시용으로 저장)
+ *  · 로그인하면 이 브라우저의 기록과 서버 기록을 합치고, 이후 변경은 바로 서버에 저장
+ *  · assets/config.js 가 비어 있으면 아무것도 하지 않고 브라우저 저장만 씁니다
+ */
+(function () {
+  'use strict';
+  var DZ = window.DZ, CFG = window.DZ_CONFIG || {};
+  var SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+  var LEVELS = ['beginner', 'intermediate', 'advanced', 'business'];
+  var listeners = [];
+
+  var cloud = DZ.cloud = {
+    enabled: !!(CFG.supabaseUrl && CFG.supabaseKey),
+    ready: false, user: null, name: '', client: null,
+    onChange: function (fn) { listeners.push(fn); },
+  };
+  function emit() { listeners.forEach(function (fn) { try { fn(cloud); } catch (e) { console.error(e); } }); }
+
+  // ───────── 이름·생년월일 → 내부 계정 ─────────
+  function normName(n) { return String(n || '').normalize('NFC').replace(/\s+/g, ''); }
+  cloud.checkBirth = function (b) {
+    b = String(b || '').replace(/\D/g, '');
+    if (b.length !== 8) return null;
+    var y = +b.slice(0, 4), m = +b.slice(4, 6), d = +b.slice(6, 8);
+    var dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+    if (y < 1920 || dt > new Date()) return null;
+    return b;
+  };
+  async function derive(name, birth) {
+    var data = new TextEncoder().encode('daily-zh|v1|' + normName(name) + '|' + birth);
+    var buf = await crypto.subtle.digest('SHA-256', data);
+    var hex = Array.from(new Uint8Array(buf)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+    return { email: 'u' + hex.slice(0, 32) + '@daily-zh.app', password: 'Dz!' + hex.slice(32, 64) };
+  }
+
+  // ───────── SDK 로드 ─────────
+  function loadSdk() {
+    if (window.supabase && window.supabase.createClient) return Promise.resolve();
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = SDK; s.async = true;
+      s.onload = res; s.onerror = function () { rej(new Error('로그인 모듈을 불러오지 못했어요(인터넷 연결 확인)')); };
+      document.head.appendChild(s);
+    });
+  }
+
+  // ───────── 로컬 ↔ 서버 ─────────
+  function localDone(lv) { return DZ.store.get('done:' + lv, []); }
+  function localQuiz() { return DZ.store.get('quiz', {}); }
+
+  async function pullAndMerge() {
+    var c = cloud.client, uid = cloud.user.id;
+    var res = await Promise.all([
+      c.from('progress').select('level,day,done,quiz_correct,quiz_total'),
+      c.from('notebook').select('zh,py,ko,src,known,added_at'),
+      c.from('profiles').select('display_name,created_at').eq('id', uid).maybeSingle(),
+    ]);
+    if (res[0].error) throw res[0].error;
+    if (res[1].error) throw res[1].error;
+    if (res[2].data) { cloud.name = res[2].data.display_name; cloud.since = res[2].data.created_at; }
+
+    // 학습 이력: 서버 + 이 브라우저 기록 합치기
+    var remote = res[0].data || [], up = [], quiz = localQuiz();
+    LEVELS.forEach(function (lv) {
+      var set = new Set(localDone(lv));
+      remote.filter(function (r) { return r.level === lv && r.done; }).forEach(function (r) { set.add(r.day); });
+      localDone(lv).forEach(function (d) {
+        if (!remote.some(function (r) { return r.level === lv && r.day === d && r.done; })) up.push({ user_id: uid, level: lv, day: d, done: true, done_at: new Date().toISOString() });
+      });
+      DZ.store.set('done:' + lv, Array.from(set).sort(function (a, b) { return a - b; }));
+    });
+    remote.forEach(function (r) { if (r.quiz_total) quiz[r.level + ':' + r.day] = [r.quiz_correct, r.quiz_total]; });
+    DZ.store.set('quiz', quiz);
+    if (up.length) await c.from('progress').upsert(up, { onConflict: 'user_id,level,day' });
+
+    // 단어장: 서버 우선, 이 브라우저에만 있는 단어는 올리기
+    var rnb = res[1].data || [], have = {}, merged = [];
+    rnb.forEach(function (w) { have[w.zh] = 1; merged.push({ zh: w.zh, py: w.py, ko: w.ko, src: w.src, known: w.known, at: Date.parse(w.added_at) || Date.now() }); });
+    var upNb = DZ.store.get('notebook', []).filter(function (w) { return !have[w.zh]; });
+    if (upNb.length) await c.from('notebook').upsert(upNb.map(function (w) { return { user_id: uid, zh: w.zh, py: w.py || '', ko: w.ko || '', src: w.src || '', known: !!w.known, added_at: new Date(w.at || Date.now()).toISOString() }; }), { onConflict: 'user_id,zh' });
+    merged = merged.concat(upNb).sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    DZ.store.set('notebook', merged);
+    c.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', uid).then(function () {});
+  }
+
+  function clearLocal() {
+    LEVELS.forEach(function (lv) { DZ.store.set('done:' + lv, []); });
+    DZ.store.set('notebook', []); DZ.store.set('quiz', {});
+  }
+
+  function rerender() {
+    if (DZ.nb) DZ.nb.badge();
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }
+
+  function friendly(e) {
+    var m = String((e && (e.message || e.error_description)) || e || '');
+    if (/already registered|already exists/i.test(m)) return '이미 가입된 이름·생년월일이에요. “로그인”으로 들어와 주세요.';
+    if (/invalid login credentials/i.test(m)) return '가입 기록을 찾지 못했어요. 이름·생년월일을 확인하거나 먼저 가입해 주세요.';
+    if (/rate limit|too many/i.test(m)) return '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.';
+    if (/fetch|network|load/i.test(m)) return '서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';
+    return '문제가 생겼어요: ' + m.slice(0, 120);
+  }
+  cloud.friendly = friendly;
+
+  // ───────── 공개 함수 ─────────
+  cloud.init = async function () {
+    if (!cloud.enabled) { cloud.ready = true; emit(); return; }
+    try {
+      await loadSdk();
+      cloud.client = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, storageKey: 'dailyzh-auth' } });
+      var s = await cloud.client.auth.getSession();
+      if (s.data && s.data.session) {
+        cloud.user = s.data.session.user;
+        cloud.name = (cloud.user.user_metadata || {}).display_name || '';
+        await pullAndMerge(); rerender();
+      }
+    } catch (e) { console.warn('[cloud]', e); }
+    cloud.ready = true; emit();
+  };
+
+  async function enter(name, birth, isSignup) {
+    if (!cloud.client) throw new Error('로그인 모듈이 아직 준비되지 않았어요');
+    var cred = await derive(name, birth);
+    var r = isSignup
+      ? await cloud.client.auth.signUp({ email: cred.email, password: cred.password, options: { data: { display_name: String(name).trim().slice(0, 40) } } })
+      : await cloud.client.auth.signInWithPassword(cred);
+    if (r.error) throw r.error;
+    if (isSignup && r.data && r.data.user && r.data.user.identities && !r.data.user.identities.length) throw new Error('already registered');
+    if (!r.data.session) { // 혹시 이메일 확인이 켜져 있는 경우
+      var r2 = await cloud.client.auth.signInWithPassword(cred);
+      if (r2.error) throw r2.error;
+      r = r2;
+    }
+    cloud.user = r.data.session.user;
+    cloud.name = String(name).trim();
+    await pullAndMerge();
+    emit(); rerender();
+  }
+  cloud.signup = function (n, b) { return enter(n, b, true); };
+  cloud.login = function (n, b) { return enter(n, b, false); };
+  cloud.logout = async function () {
+    if (cloud.client) await cloud.client.auth.signOut();
+    cloud.user = null; cloud.name = '';
+    clearLocal(); emit(); rerender();
+  };
+
+  // 변경 사항 저장 (로그인 상태일 때만, 실패해도 화면은 그대로)
+  function save(p) { if (!cloud.user) return; p.then(function (r) { if (r && r.error) console.warn('[cloud]', r.error.message); }, function (e) { console.warn('[cloud]', e); }); }
+  cloud.setDone = function (level, day, done) {
+    save(cloud.client && cloud.client.from('progress').upsert({ user_id: cloud.user && cloud.user.id, level: level, day: day, done: done, done_at: done ? new Date().toISOString() : null, updated_at: new Date().toISOString() }, { onConflict: 'user_id,level,day' }));
+  };
+  cloud.setQuiz = function (level, day, correct, total) {
+    var q = localQuiz(); q[level + ':' + day] = [correct, total]; DZ.store.set('quiz', q);
+    save(cloud.client && cloud.client.from('progress').upsert({ user_id: cloud.user && cloud.user.id, level: level, day: day, quiz_correct: correct, quiz_total: total, updated_at: new Date().toISOString() }, { onConflict: 'user_id,level,day' }));
+  };
+  cloud.saveNote = function (w) {
+    save(cloud.client && cloud.client.from('notebook').upsert({ user_id: cloud.user && cloud.user.id, zh: w.zh, py: w.py || '', ko: w.ko || '', src: w.src || '', known: !!w.known, updated_at: new Date().toISOString() }, { onConflict: 'user_id,zh' }));
+  };
+  cloud.deleteNote = function (zh) {
+    save(cloud.client && cloud.client.from('notebook').delete().eq('zh', zh));
+  };
+})();

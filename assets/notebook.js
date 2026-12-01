@@ -10,11 +10,21 @@
     add: function (w) {
       var list = nb.all();
       if (list.some(function (x) { return x.zh === w.zh; })) return false;
-      list.unshift({ zh: w.zh, py: w.py || '', ko: w.ko || '', src: w.src || '', at: Date.now(), known: false });
-      nb.save(list); return true;
+      var entry = { zh: w.zh, py: w.py || '', ko: w.ko || '', src: w.src || '', at: Date.now(), known: false };
+      list.unshift(entry);
+      nb.save(list);
+      if (DZ.cloud) DZ.cloud.saveNote(entry); // 로그인 상태면 서버에도 저장
+      return true;
     },
-    remove: function (zh) { nb.save(nb.all().filter(function (w) { return w.zh !== zh; })); },
-    update: function (zh, patch) { nb.save(nb.all().map(function (w) { return w.zh === zh ? Object.assign({}, w, patch) : w; })); },
+    remove: function (zh) {
+      nb.save(nb.all().filter(function (w) { return w.zh !== zh; }));
+      if (DZ.cloud) DZ.cloud.deleteNote(zh);
+    },
+    update: function (zh, patch) {
+      var hit = null;
+      nb.save(nb.all().map(function (w) { if (w.zh !== zh) return w; hit = Object.assign({}, w, patch); return hit; }));
+      if (hit && DZ.cloud) DZ.cloud.saveNote(hit);
+    },
     toggle: function (w) { if (nb.has(w.zh)) { nb.remove(w.zh); return false; } nb.add(w); return true; },
     badge: function () {
       var el = document.getElementById('nbCount');
