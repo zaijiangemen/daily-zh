@@ -42,7 +42,8 @@ mine.forEach(L => {
     else {
       chk(L.reading.zh);
       const n = [...L.reading.zh].filter(c => /[㐀-鿿]/.test(c)).length;
-      if (n < 100 || n > 190) bad.push(L.day + ' reading ' + n);
+      var rng = level === 'intermediate' ? [100, 190] : [180, 310]; // 고급·비즈니스는 더 긴 읽기
+      if (n < rng[0] || n > rng[1]) bad.push(L.day + ' reading ' + n);
     }
   }
 });

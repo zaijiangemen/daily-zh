@@ -56,8 +56,10 @@
       '<section class="home-hero" data-enter>' +
         '<div>' +
           '<div class="kicker">사내 중국어 학습지 · 매일 아침 메일 발송</div>' +
-          (mid ? '<h1>명대사로 읽는<br>요즘 <em>중국어</em></h1>' : '<h1>하루 15분,<br>읽으면서 시작하는 <em>중국어</em></h1>') +
-          '<p class="lede">' + (mid
+          (LV === 'advanced' ? '<h1>토론하고, 쓰고,<br>깊이 읽는 <em>중국어</em></h1>' : mid ? '<h1>명대사로 읽는<br>요즘 <em>중국어</em></h1>' : '<h1>하루 15분,<br>읽으면서 시작하는 <em>중국어</em></h1>') +
+          '<p class="lede">' + (LV === 'advanced'
+            ? '고급은 90일. 사회 이슈 찬반 토론, 서면어와 비즈니스 문서, 현대 문학과 고전 명구, 사설·리포트 읽기까지 — HSK 5~6급 수준의 중국어를 매일 한 편씩.'
+            : mid
             ? '중급은 90일. 드라마·영화 명대사와 커뮤니티 유행 대사, 성어 이야기, 짧은 읽기와 회의·출장 회화까지 — 실제로 쓰이는 중국어를 텍스트로 매일 조금씩.'
             : '이야기 한 편으로 흥미를 열고, 단어·대화·한자 풀이·요즘 유행어까지. 소리 내지 않아도 자리에서 텍스트로 공부할 수 있게 짰어요. 단어를 누르면 발음도 들을 수 있어요.') + '</p>' +
           '<div class="seg lv-switch" id="lvSwitch" role="group" aria-label="레벨 선택" style="margin-top:22px"></div>' +
@@ -79,9 +81,9 @@
       '</section>';
 
     var cards = mid ? [
-      ['#/' + LV + '/' + day + '#sec-lines', '映', '오늘의 명대사', '드라마·영화 명대사와 커뮤니티 유행 대사. 장면과 유행한 이유, 일상에서 쓰는 법까지.', ln ? '<span class="zh">' + esc(ln.zh) + '</span>' : ''],
+      ['#/' + LV + '/' + day + '#sec-lines', '映', LV === 'advanced' ? '오늘의 명문장·명대사' : '오늘의 명대사', LV === 'advanced' ? '소설·수필·고전 명문과 드라마·영화 명대사. 배경과 쓰임, 일상에서 쓰는 법까지.' : '드라마·영화 명대사와 커뮤니티 유행 대사. 장면과 유행한 이유, 일상에서 쓰는 법까지.', ln ? '<span class="zh">' + esc(ln.zh) + '</span>' : ''],
       ['#/' + LV + '/' + day + '#sec-idioms', '成', '오늘의 성어·관용어', '고사 유래와 함께 외우는 네 글자. 회의·메일에서 쓰는 법도 알려 드려요.', idm ? '<span class="zh">' + esc(idm.zh) + '</span> ' + esc(idm.ko) : ''],
-      ['#/' + LV + '/' + day + '#sec-reading', '读', '짧은 읽기', '칼럼·메일·뉴스 스타일의 100~180자 단락. 모르는 단어는 눌러서 바로 확인.', esc(L.reading ? L.reading.title : '')],
+      ['#/' + LV + '/' + day + '#sec-reading', '读', LV === 'advanced' ? '깊이 읽기' : '짧은 읽기', LV === 'advanced' ? '사설·리포트·문학 해설 등 180~300자 글. 모르는 단어는 눌러서 바로 확인.' : '칼럼·메일·뉴스 스타일의 100~180자 단락. 모르는 단어는 눌러서 바로 확인.', esc(L.reading ? L.reading.title : '')],
       ['#/buzz', '潮', '오늘의 중단어', '요즘 중국에서 많이 쓰는 유행어와, 회사에서 써도 되는지까지.', bz ? '<span class="zh">' + esc(bz.zh) + '</span> ' + esc(bz.ko) : ''],
     ] : [
       ['#/' + LV + '/' + day + '#sec-story', '史', '오늘의 中国 이야기', '언어·역사·문화 이야기 한 편으로 오늘 공부의 문을 엽니다.', esc(story ? story.title : '')],
@@ -100,7 +102,7 @@
       ? [['이야기·명대사', '문화 이야기와 오늘의 대사 (4분)'], ['문법·표현', '핵심 포인트와 예문 (6분)'], ['단어 10개·대화', '탭해서 뜻·발음 확인 (5분)'], ['짧은 읽기', '100~180자 단락 (4분)'], ['성어·퀴즈', '성어·중단어, 4문제 (4분)']]
       : [['이야기로 시작', '배경지식·역사 한 편 (2분)'], ['읽고 이해하기', '핵심 포인트와 예문 (5분)'], ['단어·대화', '탭해서 뜻 확인, 단어장에 담기 (4분)'], ['한자·중단어', '부수 풀이와 유행어 (3분)'], ['써 보기·퀴즈', '터치펜으로 쓰고 3문제 확인 (3분)']];
     var flow =
-      '<section class="band" style="padding-top:0"><div class="band-head"><div><div class="kicker">하루 흐름</div><h2 style="margin-top:10px">' + (mid ? '텍스트로 20분, 말하기는 선택' : '텍스트로 15분, 발음은 선택') + '</h2></div></div>' +
+      '<section class="band" style="padding-top:0"><div class="band-head"><div><div class="kicker">하루 흐름</div><h2 style="margin-top:10px">' + (LV === 'advanced' ? '읽고 생각하는 25분' : mid ? '텍스트로 20분, 말하기는 선택' : '텍스트로 15분, 발음은 선택') + '</h2></div></div>' +
         '<div class="flow">' + flowItems.map(function (f, i) { return '<div><b>0' + (i + 1) + '</b><h4>' + esc(f[0]) + '</h4><p>' + esc(f[1]) + '</p></div>'; }).join('') + '</div></section>';
 
     var steps =
@@ -207,7 +209,7 @@
     // (중급) 오늘의 명대사
     if (ln) {
       var lnSaved = DZ.nb.has(ln.zh);
-      sec('lines', '', '오늘의 명대사',
+      sec('lines', '', id === 'advanced' ? '오늘의 명문장·명대사' : '오늘의 명대사',
         '<div class="quote">' +
           '<div class="quote-src"><span class="chip red">' + esc(ln.source.type) + '</span><b>' + esc(ln.source.ko) + '</b>' + (ln.source.year ? '<span class="muted small">' + esc(ln.source.year) + '</span>' : '') + '</div>' +
           '<blockquote class="quote-zh" lang="zh-CN">' + DZ.tokens(ln.zh, src + ' 명대사') + '</blockquote>' +
@@ -523,7 +525,7 @@
   var CORNERS = {
     buzz: { name: '중단어', kicker: 'Trending Chinese', title: '오늘의 중단어 모음', lede: '요즘 중국 SNS와 직장에서 많이 쓰는 말들. 회사에서 써도 되는지도 함께 표시했어요.' },
     hanzi: { name: '한자 풀이', kicker: 'Radicals', title: '한자 풀이 모음', lede: '부수 하나를 알면 처음 보는 글자도 뜻을 짐작할 수 있어요. 같은 소리 부분에 부수만 바뀌면 뜻이 어떻게 달라지는지도 비교해 보세요.' },
-    lines: { name: '명대사', kicker: 'Famous Lines', title: '오늘의 명대사 모음', lede: '중국 드라마·영화·예능의 명대사와 커뮤니티에서 유행한 대사. 장면과 유행한 이유, 일상에서 쓰는 법을 함께 담았어요.' },
+    lines: { name: '명대사·명문장', kicker: 'Famous Lines', title: '명대사·명문장 모음', lede: '중국 드라마·영화·예능의 명대사와 커뮤니티 유행 대사, 소설·수필·고전의 명문장까지. 배경과 쓰임, 일상에서 쓰는 법을 함께 담았어요.' },
     idioms: { name: '성어·관용어', kicker: 'Idioms', title: '성어·관용어 모음', lede: '네 글자에 담긴 옛이야기와 생활 속 관용 표현. 회의·메일에서 쓰는 법까지.' },
   };
   function viewCorner(kind) {
