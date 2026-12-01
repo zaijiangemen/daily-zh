@@ -633,7 +633,7 @@
     var cl = DZ.cloud, mode = viewLogin.mode || 'login';
     app.innerHTML = wrapPage(
       '<div class="login-wrap" data-enter>' +
-        '<div><div class="kicker">Daily 中文 계정</div><h1 style="margin-top:12px">' + (mode === 'login' ? '다시 오셨네요' : '처음 오셨나요?') + '</h1>' +
+        '<div><div class="kicker">Daily 中文 · 사내 중국어 학습지</div><h1 style="margin-top:12px">' + (mode === 'login' ? '로그인하고<br>오늘의 학습지 펼치기' : '처음 오셨나요?<br>이름만 있으면 돼요') + '</h1>' +
           '<p class="lede" style="margin-top:12px">이름과 생년월일만으로 ' + (mode === 'login' ? '로그인' : '가입') + '해요. 완료한 Day, 퀴즈 결과, 내 단어장이 계정에 저장돼 어느 기기에서든 이어서 공부할 수 있어요.</p>' +
           '<ul class="login-notes"><li>생년월일은 서버에 저장되지 않아요. 로그인 확인용 암호로만 바뀌어 쓰여요.</li><li>이 브라우저에 쌓아 둔 기록은 로그인하면 계정으로 옮겨져요.</li><li>이름·생년월일을 아는 사람은 로그인할 수 있으니 공용 PC에서는 꼭 로그아웃하세요.</li></ul></div>' +
         '<form class="card login-card" id="loginForm" novalidate>' +
@@ -660,7 +660,8 @@
       var btn = document.getElementById('loginBtn'); btn.disabled = true; btn.textContent = '확인하는 중…';
       (mode === 'login' ? cl.login(name, birth) : cl.signup(name, birth)).then(function () {
         DZ.toast(mode === 'login' ? '환영해요, ' + name + '님!' : '가입 완료! 오늘부터 기록이 저장돼요');
-        location.hash = '#/account';
+        var next = null; try { next = sessionStorage.getItem('dailyzh:next'); sessionStorage.removeItem('dailyzh:next'); } catch (e) { /* noop */ }
+        if (location.hash === (next || '#/')) route(); else location.hash = next || '#/';
       }, function (err) {
         btn.disabled = false; btn.textContent = mode === 'login' ? '로그인' : '가입하고 시작하기';
         document.getElementById('eForm').textContent = cl.friendly(err);
@@ -676,6 +677,14 @@
     var parts = raw.split('#')[0].split('/').filter(Boolean);
     var anchor = raw.split('#')[1];
     var p0 = parts[0];
+    // 로그인 서버가 연결돼 있으면, 로그인 전에는 어느 주소로 와도 로그인 화면부터 (메일 링크 등 원래 가려던 곳은 기억)
+    var cl = DZ.cloud, gated = cl && cl.enabled && !cl.user;
+    document.body.classList.toggle('locked', !!gated);
+    if (gated) {
+      if (p0 && p0 !== 'account' && p0 !== 'login') { try { sessionStorage.setItem('dailyzh:next', '#/' + raw); } catch (e) { /* noop */ } }
+      if (!cl.ready) { app.innerHTML = wrapPage('<p class="muted" style="padding:40px 0">로그인 상태를 확인하는 중…</p>'); return; }
+      setNav('account'); viewLogin(); window.scrollTo(0, 0); return;
+    }
     if (!p0) viewHome();
     else if (p0 === 'today') { location.replace('#/' + LV + '/' + currentDay()); return; }
     else if (p0 === 'account' || p0 === 'login') viewAccount();
@@ -703,7 +712,14 @@
     el.textContent = cl && cl.user ? (cl.name || '내 계정') + ' 님' : '로그인';
   }
   if (DZ.cloud) {
-    DZ.cloud.onChange(function () { syncAccount(); if (/^#\/(account|login)/.test(location.hash)) route(); });
+    var wasIn = null;
+    DZ.cloud.onChange(function () {
+      syncAccount();
+      var nowIn = !!DZ.cloud.user;
+      // 처음 준비됐을 때, 로그인·로그아웃으로 상태가 바뀌었을 때 화면을 다시 그림
+      if (wasIn === null || wasIn !== nowIn || /^#\/(account|login)/.test(location.hash)) route();
+      wasIn = nowIn;
+    });
     DZ.cloud.init();
   }
   syncAccount();
