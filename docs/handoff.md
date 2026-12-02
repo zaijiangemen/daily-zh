@@ -19,6 +19,7 @@
 ```
 node tools/serve.js                         # 로컬 미리보기 http://localhost:5173
 node tools/qa/check-course.js advanced      # 과정 전체 검수 (레벨마다)
+node tools/qa/make-review.js --pdf          # 사람 검수 자료 review/ 생성 (PDF는 샌드박스 밖에서, Chrome 사용)
 node tools/make-site.js                     # 배포 폴더 dist/site 생성 (메일 포함)
 cd dist/site && vercel deploy --prod --yes  # 배포 (Vercel CLI 로그인 필요, 배포 전 사용자 확인)
 git push                                    # GitHub
@@ -34,7 +35,7 @@ git push                                    # GitHub
    - `docs/ops.md` — 메일 발송 절차·휴일 수정, `learner_summary` 조회, 계정 삭제 요청 처리, Supabase 무료 플랜 일시정지 대응
    - `docs/privacy.md` — 수집 항목(이름만, 생년월일 미저장)·보관·삭제 요청, 가입 화면에서 연결
    - (선택) `docs/content-style.md` 문체 가이드, `docs/review-checklist.md` 사람 검수 체크리스트
-3. **콘텐츠 사람 검수 준비** — `검수-필요-명대사.md`(중급 16 · 고급 중간 확신 7) 공유.
+3. **콘텐츠 사람 검수** — 자료 준비 완료(2026-12-02): `review/검수자료.pdf`(안내 + 명대사 우선 확인 M-01~35 + 명대사 전체 180 + 레슨 샘플 L-1~8). 사용자가 중국어 담당자에게 전달할 차례. 회신(M-/L-번호별 판정)이 오면 `data/*.js`에 반영 → 세 레벨 `check-course.js` → `node tools/qa/make-review.js --pdf`로 자료 재생성.
 4. **미결 사항 O-02 ~ O-07** (`docs/decisions.md` 끝): 초대 코드/PIN, 휴일 대조, 발음 mp3, 고급 어색한 단어 정리, 실제 메일 발송 방식, 비즈니스 과정.
 
 ## 이 세션에서 알게 된 함정
