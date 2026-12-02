@@ -100,6 +100,13 @@
 - 이유: 긴 세션은 앞부분 맥락이 요약되며 흐려짐. 사용자 요청.
 - 영향: `CLAUDE.md`, `.claude/commands/handoff.md`.
 
+**D-20 · 작업 폴더는 `C:\Users\hyungwoo\Downloads\daily-zh` (2026-12-02)**
+- 결정: GitHub에서 clone 한 이 폴더를 기준 작업 폴더로 씀. 첫 세션의 앱 임시 폴더는 폐기.
+- 이유: 임시 폴더는 세션 삭제 시 함께 지워짐. OneDrive 바탕화면은 작업 공간 신뢰가 거절됨.
+
+**D-21 · 디자인 검사 예외: 상아색 배경 유지 (2026-12-02)**
+- 결정: 종이·먹·인장 콘셉트의 상아색 배경은 유지하고 Impeccable 검사에서 `index.html` 한정 예외 처리(`.impeccable/config.json`). 사용자 확인이 아닌 Claude 판단 — 사용자가 바꾸길 원하면 재검토.
+
 ---
 
 ## 미결 사항 (Open)

@@ -2,34 +2,45 @@
 
 > 새 세션은 이 문서 → `docs/decisions.md` 순서로 읽고 시작합니다. 세션을 마칠 때 `/handoff`로 갱신합니다.
 
-**마지막 갱신:** 2026-12-02 · 첫 세션(기획 ~ 고급 과정 배포)
+**마지막 갱신:** 2026-12-02 · 첫 세션 종료(기획 → 초급·중급·고급 제작·배포 → 로그인 → 세션 분리 준비 → 작업 폴더 이전)
 
 ## 지금 상태
-- 웹: https://daily-zh.vercel.app (로그인 필수) · 저장소: `zaijiangemen/daily-zh` (main)
-- 과정: 초급 60일 · 중급 90일 · 고급 90일 완성, 모두 배포됨. 비즈니스는 로드맵만(`data/curriculum.js`).
-- 메일 HTML: 초급 60 · 중급 90 · 고급 90 — `node tools/make-site.js`가 `dist/site/emails/`에 생성.
-- 로그인·기록 저장: Supabase `daily-zh`(서울) — 가입·저장·RLS 격리 테스트 통과, 테스트 계정은 삭제(실사용자 0명 상태에서 인계).
-- 검수: `node tools/qa/check-course.js <beginner|intermediate|advanced>` 세 레벨 모두 중복 0, 사전 누락 0.
+- **작업 폴더:** `C:\Users\hyungwoo\Downloads\daily-zh` (GitHub `zaijiangemen/daily-zh` main 의 clone). 첫 세션의 앱 임시 폴더는 더 쓰지 않음.
+  - git 작성자는 이 저장소 로컬 설정에만 지정됨(PC 전역 설정 아님). `.supabase-db-password`는 이 폴더에만 있음(git 제외). Supabase 토큰 파일은 옮기지 않음.
+- **웹:** https://daily-zh.vercel.app (로그인 필수, 로그인 전에는 모든 주소가 로그인 화면)
+- **과정:** 초급 60일 · 중급 90일 · 고급 90일 완성, 모두 배포됨. 비즈니스는 로드맵만(`data/curriculum.js`).
+- **메일 HTML:** 초급 60 · 중급 90 · 고급 90 — `node tools/make-site.js`가 `dist/site/emails/`에 생성.
+- **로그인·기록 저장:** Supabase `daily-zh`(서울, ref `bypwbhxhoeoldzrwwoia`) — 가입·저장·RLS 격리 테스트 통과, 테스트 계정 삭제(실사용자 0명 상태).
+- **검수:** `node tools/qa/check-course.js <beginner|intermediate|advanced>` 세 레벨 모두 중복 0, 사전 누락 0 (이 폴더에서 확인함).
+- **디자인 검사(Impeccable 훅):** 예문 상자의 한쪽 막대 테두리는 전체 테두리로 고침. 상아색 배경은 의도한 디자인이라 `.impeccable/config.json`에 `index.html` 한정 예외로 기록.
+- **전역 Claude 설정(이 PC):** 토큰 절약 설정 적용 — `~/.claude/hooks/context_warn.py`(180k 토큰부터 알림), `settings.json`의 `UserPromptSubmit` 훅, 전역 `CLAUDE.md`의 “Add3. Token Saving”. 프로젝트 규칙(`CLAUDE.md`·`docs/handoff.md`·`/handoff`)이 우선.
 
 ## 자주 쓰는 명령
 ```
 node tools/serve.js                         # 로컬 미리보기 http://localhost:5173
 node tools/qa/check-course.js advanced      # 과정 전체 검수 (레벨마다)
 node tools/make-site.js                     # 배포 폴더 dist/site 생성 (메일 포함)
-cd dist/site && vercel deploy --prod --yes  # 배포 (Vercel CLI 로그인 필요)
-git push                                    # GitHub (Git Credential Manager 로그인)
+cd dist/site && vercel deploy --prod --yes  # 배포 (Vercel CLI 로그인 필요, 배포 전 사용자 확인)
+git push                                    # GitHub
 ```
 - 로컬에서 로그인 화면 없이 콘텐츠만 보려면 브라우저 콘솔에서 `DZ.cloud.enabled=false; location.hash='#/advanced/1'`.
 - PowerShell에서 `git push`가 로그인 창을 못 띄우면 `$env:GCM_INTERACTIVE='always'` 후 다시.
+- `Downloads` 아래에 파일을 만들거나 복사할 때 샌드박스가 막으면(“액세스가 거부되었습니다”) 권한 확인 후 샌드박스 밖에서 실행.
 
 ## 다음 할 일 (우선순위)
-1. 사용자: Supabase 개인 액세스 토큰 폐기(https://supabase.com/dashboard/account/tokens) — 안내함, 완료 여부 미확인.
-2. 콘텐츠 사람 검수 준비 — `검수-필요-명대사.md`(중급 16 · 고급 중간 확신 7) 정리본 공유.
-3. 미결 사항 O-02 ~ O-07 (`docs/decisions.md` 끝) 중 사용자가 고르는 것.
+1. **사용자:** Supabase 개인 액세스 토큰 폐기(https://supabase.com/dashboard/account/tokens) — 안내함, 완료 여부 미확인.
+2. **문서 추가(사용자가 관심 보인 것):**
+   - `CLAUDE.md` 작업 규칙 보강 — 먼저 확인받을 일(배포·DB 변경·대량 재생성·사용자 데이터 삭제), 큰 병렬 작업 전 개수·예상 시간 예고
+   - `docs/ops.md` — 메일 발송 절차·휴일 수정, `learner_summary` 조회, 계정 삭제 요청 처리, Supabase 무료 플랜 일시정지 대응
+   - `docs/privacy.md` — 수집 항목(이름만, 생년월일 미저장)·보관·삭제 요청, 가입 화면에서 연결
+   - (선택) `docs/content-style.md` 문체 가이드, `docs/review-checklist.md` 사람 검수 체크리스트
+3. **콘텐츠 사람 검수 준비** — `검수-필요-명대사.md`(중급 16 · 고급 중간 확신 7) 공유.
+4. **미결 사항 O-02 ~ O-07** (`docs/decisions.md` 끝): 초대 코드/PIN, 휴일 대조, 발음 mp3, 고급 어색한 단어 정리, 실제 메일 발송 방식, 비즈니스 과정.
 
 ## 이 세션에서 알게 된 함정
 - 병렬 작성 에이전트는 서로 파일을 못 봐서 단어가 수백 개 겹침 → `tools/qa/dedupe-vocab.js`로 정리.
-- 웹 검색 한도가 에이전트 공용이라 9개 병렬 작성 중 소진 → 명대사 39개가 빈 채로 옴. 명대사는 작성과 분리된 검증 단계로.
+- 웹 검색 한도가 에이전트 공용이라 9개 병렬 작성 중 소진 → 명대사 39개가 빈 채로 옴. 명대사는 작성과 분리된 검증 단계로, 고전·문학 원문을 적극 활용.
 - 새 사전 단어가 들어오면 다른 레벨 문장의 분절이 바뀌어 `unknown`이 생김(예: 不便宜, 旧衣服) → 콘텐츠 추가 후 세 레벨 모두 재검사.
-- Bash 도구가 가끔 `fork: Permission denied`로 실패 → PowerShell 사용.
-- 앱이 만든 임시 작업 폴더에서 시작한 세션이라, 다음 세션은 GitHub에서 원하는 폴더로 clone 해서 여는 것을 권장.
+- Bash 도구가 가끔 `fork: Permission denied`로 실패 → PowerShell 사용. 긴 `node -e` 한 줄 스크립트는 따옴표가 깨지므로 파일로 써서 실행.
+- 텍스트 일괄 치환(sed) 중 함수 본문이 자기 호출로 바뀌어 무한 루프가 난 적이 있음 → 치환 후 브라우저 콘솔 오류 확인.
+- OneDrive 바탕화면 폴더는 작업 공간 신뢰가 거절됨 → 로컬 폴더(Downloads 등) 사용.
