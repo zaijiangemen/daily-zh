@@ -16,6 +16,8 @@
 - **디자인 검사(Impeccable 훅):** 예문 상자의 한쪽 막대 테두리는 전체 테두리로 고침. 상아색 배경은 의도한 디자인이라 `.impeccable/config.json`에 `index.html` 한정 예외로 기록.
 - **전역 Claude 설정(이 PC):** 토큰 절약 설정 적용 — `~/.claude/hooks/context_warn.py`(180k 토큰부터 알림), `settings.json`의 `UserPromptSubmit` 훅, 전역 `CLAUDE.md`의 “Add3. Token Saving”. 프로젝트 규칙(`CLAUDE.md`·`docs/handoff.md`·`/handoff`)이 우선.
 
+- **기획 고도화(2026-12-02, 기획 세션):** 학습 설계·성과 측정·리워드 문서 작성 — `docs/learning-design.md`, `docs/metrics.md`, `docs/rewards.md`. 결정 D-23~25는 **초안(사용자 확인 대기)**, 미결 O-09·O-10 추가. 코드·DB는 바뀌지 않음. 운영·개인정보 문서(`ops.md`·`privacy.md`)는 이번에 우선순위가 아니어서 아직 없음.
+
 ## 자주 쓰는 명령
 ```
 node tools/serve.js                         # 로컬 미리보기 http://localhost:5173
@@ -31,6 +33,7 @@ git push                                    # GitHub
 
 ## 다음 할 일 (우선순위)
 1. ~~**사용자:** Supabase 개인 액세스 토큰 폐기~~ — 2026-12-02 사용자가 “폐기한 것 같다”고 답함. 확실히 하려면 https://supabase.com/dashboard/account/tokens 에 남은 토큰이 없는지 한 번 확인.
+1-1. **기획 확정:** D-24 수료 기준 수치, D-25 리워드 범위, O-09를 사용자와 확정 → 구현 세션 A~D(`docs/learning-design.md` 7절) 순서로 시작. 세션 A(뷰 개정)는 DB 변경이라 사전 확인.
 2. **문서 추가(사용자가 관심 보인 것):**
    - `CLAUDE.md` 작업 규칙 보강 — 먼저 확인받을 일(배포·DB 변경·대량 재생성·사용자 데이터 삭제), 큰 병렬 작업 전 개수·예상 시간 예고
    - `docs/ops.md` — 메일 발송 절차·휴일 수정, `learner_summary` 조회, 계정 삭제 요청 처리, Supabase 무료 플랜 일시정지 대응
