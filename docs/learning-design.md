@@ -40,6 +40,6 @@
 | B | 연속 학습·배지 UI, 복습 5개, (선택) 배치 퀴즈·난이도 평점 | Sonnet / medium | 리워드 범위 확정 |
 | C | 지연자 "이어서 하기" 링크, 독려·주간 요약 메일 문구(`lib/shared.js`) | Sonnet / medium | 세션 A·B 일부 |
 | D | 관리자용 지표 CSV 내보내기/대시보드 | Sonnet / low | 세션 A |
-| E | 닉네임(가입 화면·마이페이지·로그인 안내 문구, `profiles.nickname`) | Sonnet / medium | O-02 후 권장, DB 변경 확인 |
-| F | 커뮤니티 보드(opt-in, 집계 함수, 참여형 순위 4종) | Opus / medium (권한·노출 설계) | 세션 B·E, O-02 |
+| E | 닉네임(가입 화면·마이페이지·로그인 안내 문구, `profiles.nickname`) | Sonnet / medium | 초대 코드는 하지 않음(D-29), DB 변경 확인 |
+| F | 커뮤니티 보드(opt-in, 집계 함수, 참여형 순위 4종) | Opus / medium (권한·노출 설계) | 보류(D-29) |
 - 배포는 세션마다 사용자 확인을 받는다. 스키마 변경(세션 A·B의 컬럼 추가)은 DB 변경이므로 사전 확인 대상.
