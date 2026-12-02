@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-02T04:17:33.757Z",
+        "reason": "Claude design decision: ivory paper + ink + seal-red theme chosen on purpose for a Chinese study-sheet identity (not a default fallback); not user-confirmed"
+      }
+    ]
+  }
+}

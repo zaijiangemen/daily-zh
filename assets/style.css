@@ -340,7 +340,7 @@ a.card:hover, button.card:hover { transform: translateY(-2px); box-shadow: var(-
 .parts b { font: 700 20px var(--zh-sans); color: #fff; }
 .parts i { font-style: normal; font-size: 12px; color: #B8AE9F; }
 .buzz .story-t { color: #D5CCBE; font-size: 16px; }
-.buzz .usage { margin-top: 18px; padding: 16px 18px; border-left: 3px solid #E7C27A; background: rgba(255,255,255,.05); border-radius: 0 var(--r-s) var(--r-s) 0; }
+.buzz .usage { margin-top: 18px; padding: 16px 18px; border: 1px solid rgba(231,194,122,.35); background: rgba(231,194,122,.08); border-radius: var(--r-s); }
 .buzz .usage .zh { font-size: 22px; color: #fff; font-family: var(--zh-sans); }
 .buzz .usage .py { color: #B8AE9F; font-size: 15px; }
 .buzz .usage .ko { color: #EFE9DF; font-size: 15px; }
@@ -573,7 +573,7 @@ a.card:hover, button.card:hover { transform: translateY(-2px); box-shadow: var(-
 .quote-words { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .quote-words span { display: inline-flex; gap: 8px; align-items: baseline; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 14px; color: var(--ink-2); }
 .quote-words b { font: 600 18px var(--zh); color: var(--ink); }
-.usage-box { margin-top: 16px; padding: 18px 20px; border-left: 3px solid var(--gold); border-radius: 0 var(--r-m) var(--r-m) 0; background: var(--gold-wash); }
+.usage-box { margin-top: 16px; padding: 18px 20px; border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); border-radius: var(--r-m); background: var(--gold-wash); }
 .usage-box .kicker { color: var(--gold); margin-bottom: 8px; }
 .usage-box .zhline { font-size: 22px; }
 
