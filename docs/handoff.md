@@ -29,7 +29,7 @@ git push                                    # GitHub
 - `Downloads` 아래에 파일을 만들거나 복사할 때 샌드박스가 막으면(“액세스가 거부되었습니다”) 권한 확인 후 샌드박스 밖에서 실행.
 
 ## 다음 할 일 (우선순위)
-1. **사용자:** Supabase 개인 액세스 토큰 폐기(https://supabase.com/dashboard/account/tokens) — 안내함, 완료 여부 미확인.
+1. ~~**사용자:** Supabase 개인 액세스 토큰 폐기~~ — 2026-12-02 사용자가 “폐기한 것 같다”고 답함. 확실히 하려면 https://supabase.com/dashboard/account/tokens 에 남은 토큰이 없는지 한 번 확인.
 2. **문서 추가(사용자가 관심 보인 것):**
    - `CLAUDE.md` 작업 규칙 보강 — 먼저 확인받을 일(배포·DB 변경·대량 재생성·사용자 데이터 삭제), 큰 병렬 작업 전 개수·예상 시간 예고
    - `docs/ops.md` — 메일 발송 절차·휴일 수정, `learner_summary` 조회, 계정 삭제 요청 처리, Supabase 무료 플랜 일시정지 대응
