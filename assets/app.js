@@ -27,6 +27,7 @@
     var s = doneSet(level), i = s.indexOf(day);
     if (i >= 0) s.splice(i, 1); else s.push(day);
     DZ.store.set('done:' + level, s);
+    DZ.doneAt.mark(level, day, i < 0);
     if (DZ.cloud) DZ.cloud.setDone(level, day, i < 0);
     return i < 0;
   }
@@ -112,7 +113,7 @@
           return '<a class="card step' + (l.id === LV ? ' open' : '') + '" href="#/' + l.id + '"><span class="no">STEP 0' + (i + 1) + '</span><h3>' + esc(l.name) + '</h3><span class="hsk">' + esc(l.hsk) + '</span><p>' + esc(l.desc) + '</p><span><span class="chip">' + (n ? n + '일 과정' : '준비 중') + '</span></span></a>';
         }).join('') + '</div></section>';
 
-    app.innerHTML = wrapPage(hero + features + flow + steps);
+    app.innerHTML = wrapPage(hero + DZ.rewards.band() + features + flow + steps);
     syncNav();
     document.getElementById('lvSwitch').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -140,7 +141,7 @@
       }).join('') + '</section>';
     }).join('');
     var meter = lessons.length
-      ? '<div class="meter"><div class="small muted">내 진도 <b style="color:var(--ink);font-size:18px">' + done + '</b> / ' + lessons.length + '일</div><div class="bar"><i style="width:' + Math.round(done / lessons.length * 100) + '%"></i></div></div>'
+      ? '<div class="meter"><div class="small muted">내 진도 <b style="color:var(--ink);font-size:18px">' + done + '</b> / ' + lessons.length + '일</div><div class="bar"><i style="width:' + Math.round(done / lessons.length * 100) + '%"></i></div>' + DZ.rewards.mini() + '</div>'
       : '<span class="chip">준비 중인 과정</span>';
     app.innerHTML = wrapPage('<div class="course-head" data-enter><div><div class="kicker">' + esc(lv.hsk) + '</div><h1 style="margin-top:12px">' + esc(lv.name) + ' 중국어</h1><p class="lede" style="margin-top:12px">' + esc(lv.desc) + '</p></div>' + meter + '</div>' + mods);
   }
@@ -400,7 +401,7 @@
     document.getElementById('doneBtn').onclick = function () {
       var now = toggleDone(id, day);
       this.classList.toggle('is-done', now); this.textContent = now ? '✓ 학습 완료' : '학습 완료 표시';
-      if (now) DZ.toast('Day ' + day + ' 완료! 加油！');
+      if (now) { var rw = DZ.rewards.compute(); DZ.toast('Day ' + day + ' 완료! 加油！ ★ ' + rw.stars + ' · 연속 ' + rw.streak + '일'); }
     };
   }
 

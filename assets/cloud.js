@@ -54,7 +54,7 @@
   async function pullAndMerge() {
     var c = cloud.client, uid = cloud.user.id;
     var res = await Promise.all([
-      c.from('progress').select('level,day,done,quiz_correct,quiz_total'),
+      c.from('progress').select('level,day,done,done_at,quiz_correct,quiz_total'),
       c.from('notebook').select('zh,py,ko,src,known,added_at'),
       c.from('profiles').select('display_name,created_at').eq('id', uid).maybeSingle(),
     ]);
@@ -72,6 +72,7 @@
       });
       DZ.store.set('done:' + lv, Array.from(set).sort(function (a, b) { return a - b; }));
     });
+    if (DZ.doneAt) DZ.doneAt.merge(remote);
     remote.forEach(function (r) { if (r.quiz_total) quiz[r.level + ':' + r.day] = [r.quiz_correct, r.quiz_total]; });
     DZ.store.set('quiz', quiz);
     if (up.length) await c.from('progress').upsert(up, { onConflict: 'user_id,level,day' });
@@ -88,7 +89,7 @@
 
   function clearLocal() {
     LEVELS.forEach(function (lv) { DZ.store.set('done:' + lv, []); });
-    DZ.store.set('notebook', []); DZ.store.set('quiz', {});
+    DZ.store.set('notebook', []); DZ.store.set('quiz', {}); DZ.store.set('doneAt', {});
   }
 
   function rerender() {

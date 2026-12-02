@@ -545,6 +545,35 @@ a.card:hover, button.card:hover { transform: translateY(-2px); box-shadow: var(-
   .who { width: 34px; height: 34px; }
   .line .zhline { font-size: 22px; }
 }
+/* ── 리워드(개인 화면): 상아색 종이·인장 톤, 채움색은 --*-fill 토큰(D-22) ── */
+.rw-card { padding: clamp(18px, 3vw, 28px); }
+.rw-head { display: flex; gap: 16px; align-items: center; }
+.rw-seal { width: 56px; height: 56px; font-size: 30px; flex: none; }
+.rw-stars { color: var(--gold); font-size: .7em; margin-left: 6px; white-space: nowrap; }
+.rw-meter { margin-top: 14px; }
+.rw-meter .bar i { background: var(--gold-fill); }
+.rw-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.rw-stats div { background: var(--well); border-radius: var(--r-s); padding: 12px; text-align: center; }
+.rw-stats b { display: block; font: 700 26px/1.1 var(--serif); color: var(--ink); }
+.rw-stats span { font-size: 13px; color: var(--ink-2); }
+.rw-week { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0; padding: 0; }
+.rw-week li { text-align: center; font-size: 13px; color: var(--ink-2); }
+.rw-week i { display: grid; place-items: center; width: 36px; height: 36px; margin: 4px auto 0; border-radius: 50%; border: 1px dashed var(--line-2); font-style: normal; color: var(--ink-3); }
+.rw-week li.on i { background: var(--red-fill); border: 1px solid var(--red-fill); color: #FFF7EE; font-size: 16px; }
+.rw-week li.off i { background: var(--well); border-style: solid; }
+.rw-msg { margin-top: 14px; color: var(--ink-2); }
+.rw-more { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.rw-more summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+.rw-badges { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 12px 0 0; padding: 0; }
+.rw-badge { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-s); border: 1px solid var(--line-2); }
+.rw-badge b { font-size: 14px; }
+.rw-badge span { font-size: 12px; }
+.rw-badge.got { background: var(--gold-wash); color: var(--gold); border-color: var(--gold); }
+.rw-badge.got span { color: var(--ink-2); }
+.rw-badge.lock { background: var(--well); color: var(--ink-3); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rw-mini { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+@media print { .rewards, .rw-mini { display: none !important; } }
 @media print {
   .top, .toc, .foot, .pager, .say, .sec-head .tools, #sec-write, #sec-quiz { display: none !important; }
   .lesson { grid-template-columns: 1fr; }
