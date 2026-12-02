@@ -2,7 +2,7 @@
 
 > 새 세션은 이 문서 → `docs/decisions.md` 순서로 읽고 시작합니다. 세션을 마칠 때 `/handoff`로 갱신합니다.
 
-**마지막 갱신:** 2026-12-02 · 첫 세션 종료(기획 → 초급·중급·고급 제작·배포 → 로그인 → 세션 분리 준비 → 작업 폴더 이전)
+**마지막 갱신:** 2026-12-02 · 디자인 검수·수정 세션(P1·P2 반영, 배포 전)
 
 ## 지금 상태
 - **작업 폴더:** `C:\Users\hyungwoo\Downloads\daily-zh` (GitHub `zaijiangemen/daily-zh` main 의 clone). 첫 세션의 앱 임시 폴더는 더 쓰지 않음.
@@ -12,6 +12,7 @@
 - **메일 HTML:** 초급 60 · 중급 90 · 고급 90 — `node tools/make-site.js`가 `dist/site/emails/`에 생성.
 - **로그인·기록 저장:** Supabase `daily-zh`(서울, ref `bypwbhxhoeoldzrwwoia`) — 가입·저장·RLS 격리 테스트 통과, 테스트 계정 삭제(실사용자 0명 상태).
 - **검수:** `node tools/qa/check-course.js <beginner|intermediate|advanced>` 세 레벨 모두 중복 0, 사전 누락 0 (이 폴더에서 확인함).
+- **디자인 검수(2026-12-02):** `docs/design-review.md` — P1·P2 수정 완료(다크 대비 토큰 `--*-fill`, 인쇄, 메일 대비·font 풀어쓰기, 모바일 목차 스와이프). **미배포**: `node tools/make-site.js` → 사용자 확인 후 vercel. D-22.
 - **디자인 검사(Impeccable 훅):** 예문 상자의 한쪽 막대 테두리는 전체 테두리로 고침. 상아색 배경은 의도한 디자인이라 `.impeccable/config.json`에 `index.html` 한정 예외로 기록.
 - **전역 Claude 설정(이 PC):** 토큰 절약 설정 적용 — `~/.claude/hooks/context_warn.py`(180k 토큰부터 알림), `settings.json`의 `UserPromptSubmit` 훅, 전역 `CLAUDE.md`의 “Add3. Token Saving”. 프로젝트 규칙(`CLAUDE.md`·`docs/handoff.md`·`/handoff`)이 우선.
 
@@ -36,7 +37,8 @@ git push                                    # GitHub
    - `docs/privacy.md` — 수집 항목(이름만, 생년월일 미저장)·보관·삭제 요청, 가입 화면에서 연결
    - (선택) `docs/content-style.md` 문체 가이드, `docs/review-checklist.md` 사람 검수 체크리스트
 3. **콘텐츠 사람 검수** — 자료 준비 완료(2026-12-02): `review/검수자료.pdf`(안내 + 명대사 우선 확인 M-01~35 + 명대사 전체 180 + 레슨 샘플 L-1~8). 사용자가 중국어 담당자에게 전달할 차례. 회신(M-/L-번호별 판정)이 오면 `data/*.js`에 반영 → 세 레벨 `check-course.js` → `node tools/qa/make-review.js --pdf`로 자료 재생성.
-4. **미결 사항 O-02 ~ O-07** (`docs/decisions.md` 끝): 초대 코드/PIN, 휴일 대조, 발음 mp3, 고급 어색한 단어 정리, 실제 메일 발송 방식, 비즈니스 과정.
+4. **디자인 후속(O-08):** 사내 PC 글꼴 로딩·Outlook 메일·인쇄 미리보기 사람 눈 확인. 수정분 배포(사용자 확인 필요).
+5. **미결 사항 O-02 ~ O-07** (`docs/decisions.md` 끝): 초대 코드/PIN, 휴일 대조, 발음 mp3, 고급 어색한 단어 정리, 실제 메일 발송 방식, 비즈니스 과정.
 
 ## 이 세션에서 알게 된 함정
 - 병렬 작성 에이전트는 서로 파일을 못 봐서 단어가 수백 개 겹침 → `tools/qa/dedupe-vocab.js`로 정리.

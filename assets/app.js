@@ -273,7 +273,7 @@
 
     var done = isDone(id, day);
     var tocHtml = '<nav class="toc" aria-label="이 학습지 목차"><a class="back" href="#/' + id + '">← ' + esc(lv.name) + ' 전체 과정</a>' +
-      toc.map(function (t) { return '<a href="#sec-' + t[0] + '" data-sec="' + t[0] + '"><span class="n">' + t[1] + '</span>' + esc(t[2].replace(/ \d+개$/, '')) + '</a>'; }).join('') +
+      '<div class="toc-links">' + toc.map(function (t) { return '<a href="#sec-' + t[0] + '" data-sec="' + t[0] + '"><span class="n">' + t[1] + '</span>' + esc(t[2].replace(/ \d+개$/, '')) + '</a>'; }).join('') + '</div>' +
       '<div class="opts">' +
         '<label class="toggle">병음 보기<input type="checkbox" id="tPy"' + (showPy ? ' checked' : '') + '></label>' +
         '<label class="toggle">해석 보기<input type="checkbox" id="tKo"' + (showKo ? ' checked' : '') + '></label>' +
