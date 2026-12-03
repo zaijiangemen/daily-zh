@@ -86,6 +86,7 @@
     DZ.store.set('notebook', merged);
     c.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', uid).then(function () {});
     loadNickname();
+    loadBoardPref();
   }
 
   // 닉네임은 별도로 조회 — 컬럼이 아직 없는 DB여도 로그인·기록 동기화는 그대로 동작
@@ -96,6 +97,38 @@
       emit();
     }, function () {});
   }
+
+  // 순위판 공개 여부도 별도 조회 — 컬럼이 없는 DB(SQL 적용 전)여도 로그인·동기화는 그대로, 값은 null(=서버 준비 안 됨)
+  function loadBoardPref() {
+    cloud.showOnBoard = null;
+    return cloud.client.from('profiles').select('show_on_board').eq('id', cloud.user.id).maybeSingle().then(function (r) {
+      if (r && !r.error && r.data) cloud.showOnBoard = !!r.data.show_on_board;
+      emit();
+    }, function () {});
+  }
+
+  // 서버 함수(rpc) 호출. SQL 이 아직 적용되지 않았으면 err.unavailable = true 로 알린다(화면은 "준비 중" 안내)
+  function isMissing(e) {
+    var m = String((e && (e.message || '')) || '');
+    return !!e && (e.code === 'PGRST202' || e.code === '42883' || e.code === '42703' || e.code === 'PGRST204' || /could not find the function|schema cache|does not exist/i.test(m));
+  }
+  cloud.rpc = function (name, args) {
+    if (!cloud.client || !cloud.user) return Promise.reject(new Error('로그인이 필요해요.'));
+    return cloud.client.rpc(name, args || {}).then(function (r) {
+      if (r.error) { var err = new Error(friendly(r.error)); err.unavailable = isMissing(r.error); err.code = r.error.code; throw err; }
+      return r.data;
+    }, function (e) { var err = new Error(friendly(e)); err.network = true; throw err; });
+  };
+  cloud.setBoardOptIn = function (on) {
+    return cloud.client.from('profiles').update({ show_on_board: !!on }).eq('id', cloud.user.id).select('show_on_board').maybeSingle().then(function (r) {
+      if (r.error) {
+        var err = new Error(isMissing(r.error) ? '랭킹 기능이 아직 서버에 준비되지 않았어요.' : friendly(r.error)); err.unavailable = isMissing(r.error); throw err;
+      }
+      if (!r.data) throw new Error('설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      cloud.showOnBoard = !!r.data.show_on_board; emit();
+      return cloud.showOnBoard;
+    });
+  };
 
   function clearLocal() {
     LEVELS.forEach(function (lv) { DZ.store.set('done:' + lv, []); });
@@ -181,7 +214,7 @@
   cloud.login = function (n, b) { return enter(n, b, false); };
   cloud.logout = async function () {
     if (cloud.client) await cloud.client.auth.signOut();
-    cloud.user = null; cloud.name = ''; cloud.nickname = ''; cloud.nicknameChangedAt = null;
+    cloud.user = null; cloud.name = ''; cloud.nickname = ''; cloud.nicknameChangedAt = null; cloud.showOnBoard = null;
     clearLocal(); emit(); rerender();
   };
 

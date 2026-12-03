@@ -145,6 +145,7 @@
       '<div class="rw-stats"><div><b>' + r.streak + '</b><span>연속 학습일</span></div><div><b>' + r.attendDays + '</b><span>출석한 날</span></div><div><b>' + r.doneDays + '</b><span>완료한 Day</span></div></div>' +
       weekHtml(r) +
       '<p class="rw-msg">' + esc(message(r)) + '</p>' +
+      (DZ.cloud && DZ.cloud.user ? '<p class="small rw-links"><a href="#/board">랭킹 보기</a> · <a href="#/library">별 서재에서 글귀 열기</a></p>' : '') +
       '<details class="rw-more"><summary>별 계산과 배지 보기</summary>' +
         '<p class="small muted">별 ' + r.stars + ' = Day 완료 ' + r.parts.days + ' + 퀴즈 만점 ' + r.parts.quiz + ' + 7일 연속 보너스 ' + r.parts.bonus + '. 평일에 Day를 마치면 출석이고, 주말·휴일은 쉬어도 연속이 끊기지 않아요. 지난 Day를 나중에 완료해도 별은 한 번만 쌓여요.</p>' +
         '<ul class="rw-badges">' + badges + '</ul></details>' +

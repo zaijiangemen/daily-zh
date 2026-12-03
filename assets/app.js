@@ -619,7 +619,7 @@
       '<div class="nb-head" data-enter><div><div class="kicker">My Learning</div><h1 style="margin-top:12px">' + esc(cl.name || '학습자') + '님의 학습 기록</h1>' +
         '<p class="lede" style="margin-top:10px">완료한 Day·퀴즈 결과·단어장이 계정에 저장돼서, 다른 PC나 휴대폰에서 로그인해도 이어서 공부할 수 있어요.</p></div>' +
         '<button class="btn" type="button" id="logoutBtn">로그아웃</button></div>' +
-      nickCard(cl) +
+      nickCard(cl) + DZ.board.optCard(cl) +
       '<div class="acct-grid">' + stats +
         '<div class="card acct-stat"><span class="kicker">퀴즈 정답률</span><b>' + (qt ? Math.round(qc / qt * 100) + '<small>%</small>' : '–') + '</b><span class="small muted">' + qn + '개 Day 퀴즈 · ' + qc + ' / ' + qt + ' 정답</span></div>' +
         '<div class="card acct-stat"><span class="kicker">내 단어장</span><b>' + words.length + '<small> 단어</small></b><span class="small muted">외웠어요 ' + known + '개</span></div>' +
@@ -628,6 +628,7 @@
         return '<a class="card nb-row" href="#/' + r.lv + '/' + r.day + '" style="text-decoration:none"><b>' + esc(lvName(r.lv)) + ' Day ' + r.day + '</b><span>' + esc((DZ.lessons(r.lv)[r.day - 1] || {}).title || '') + '</span><span class="chip ' + (r.c === r.t ? 'jade' : 'gold') + '">' + r.c + ' / ' + r.t + '</span></a>';
       }).join('') + '</div>' : '') +
       '<p class="small muted" style="margin-top:28px">공용 PC에서는 공부가 끝나면 꼭 로그아웃해 주세요. 로그아웃하면 이 브라우저에 남은 기록도 지워집니다(계정에는 그대로 남아요).</p>');
+    DZ.board.bindOpt(cl);
     var nf = document.getElementById('nickForm');
     if (nf) nf.onsubmit = function (e) {
       e.preventDefault();
@@ -713,6 +714,7 @@
     if (!p0) viewHome();
     else if (p0 === 'today') { location.replace('#/' + LV + '/' + currentDay()); return; }
     else if (p0 === 'account' || p0 === 'login') viewAccount();
+    else if (p0 === 'board' || p0 === 'library') { setNav(p0); DZ.board.show(p0, app, wrapPage); }
     else if (p0 === 'notebook') parts[1] === 'review' ? viewReview() : viewNotebook();
     else if (CORNERS[p0]) viewCorner(p0);
     else if (p0 === 'write') viewWrite(parts[1]);
