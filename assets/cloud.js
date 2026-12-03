@@ -85,6 +85,16 @@
     merged = merged.concat(upNb).sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
     DZ.store.set('notebook', merged);
     c.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', uid).then(function () {});
+    loadNickname();
+  }
+
+  // 닉네임은 별도로 조회 — 컬럼이 아직 없는 DB여도 로그인·기록 동기화는 그대로 동작
+  function loadNickname() {
+    cloud.nickname = ''; cloud.nicknameChangedAt = null;
+    return cloud.client.from('profiles').select('nickname,nickname_changed_at').eq('id', cloud.user.id).maybeSingle().then(function (r) {
+      if (r && r.data) { cloud.nickname = r.data.nickname || ''; cloud.nicknameChangedAt = r.data.nickname_changed_at || null; }
+      emit();
+    }, function () {});
   }
 
   function clearLocal() {
@@ -123,11 +133,11 @@
     cloud.ready = true; emit();
   };
 
-  async function enter(name, birth, isSignup) {
+  async function enter(name, birth, isSignup, nick) {
     if (!cloud.client) throw new Error('로그인 모듈이 아직 준비되지 않았어요');
     var cred = await derive(name, birth);
     var r = isSignup
-      ? await cloud.client.auth.signUp({ email: cred.email, password: cred.password, options: { data: { display_name: String(name).trim().slice(0, 40) } } })
+      ? await cloud.client.auth.signUp({ email: cred.email, password: cred.password, options: { data: { display_name: String(name).trim().slice(0, 40), nickname: String(nick || '').trim().slice(0, 12) } } })
       : await cloud.client.auth.signInWithPassword(cred);
     if (r.error) throw r.error;
     if (isSignup && r.data && r.data.user && r.data.user.identities && !r.data.user.identities.length) throw new Error('already registered');
@@ -141,11 +151,43 @@
     await pullAndMerge();
     emit(); rerender();
   }
-  cloud.signup = function (n, b) { return enter(n, b, true); };
+  cloud.signup = function (n, b, nick) { return enter(n, b, true, nick); };
+
+  // 닉네임 규칙(D-26 초안): 2~12자, 실명 비권장, 간단한 비속어 필터, 변경은 30일에 1회(서버가 강제)
+  cloud.NICK = { min: 2, max: 12, blocked: ['씨발', '시발', '병신', '개새', '지랄', 'fuck', 'shit', '운영자', '관리자', 'admin'] };
+  cloud.checkNickname = function (n) {
+    n = String(n || '').trim();
+    if (n.length < cloud.NICK.min || n.length > cloud.NICK.max) return '닉네임은 ' + cloud.NICK.min + '~' + cloud.NICK.max + '자로 입력해 주세요.';
+    var low = n.toLowerCase();
+    if (cloud.NICK.blocked.some(function (w) { return low.indexOf(w) >= 0; })) return '사용할 수 없는 말이 들어 있어요. 다른 닉네임을 써 주세요.';
+    return '';
+  };
+  cloud.nicknameWait = function () { // 다음 변경까지 남은 일수(0이면 지금 변경 가능)
+    if (!cloud.nicknameChangedAt) return 0;
+    var left = 30 - Math.floor((Date.now() - Date.parse(cloud.nicknameChangedAt)) / 86400000);
+    return left > 0 ? left : 0;
+  };
+  cloud.setNickname = async function (n) {
+    n = String(n || '').trim();
+    var bad = cloud.checkNickname(n); if (bad) throw new Error(bad);
+    if (n === cloud.nickname) return n;
+    var r = await cloud.client.from('profiles').update({ nickname: n }).eq('id', cloud.user.id).select('nickname,nickname_changed_at').maybeSingle();
+    if (r.error) {
+      var m = String(r.error.message || '');
+      if (/nickname_rate_limit/.test(m)) throw new Error('닉네임은 30일에 한 번만 바꿀 수 있어요.');
+      if (r.error.code === '23505' || /duplicate|unique/i.test(m)) throw new Error('이미 쓰고 있는 닉네임이에요. 다른 이름을 써 주세요.');
+      if (/column|schema cache/i.test(m)) throw new Error('닉네임 기능이 아직 서버에 준비되지 않았어요.');
+      throw new Error(friendly(r.error));
+    }
+    if (!r.data) throw new Error('닉네임을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    cloud.nickname = r.data.nickname; cloud.nicknameChangedAt = r.data.nickname_changed_at;
+    emit();
+    return cloud.nickname;
+  };
   cloud.login = function (n, b) { return enter(n, b, false); };
   cloud.logout = async function () {
     if (cloud.client) await cloud.client.auth.signOut();
-    cloud.user = null; cloud.name = '';
+    cloud.user = null; cloud.name = ''; cloud.nickname = ''; cloud.nicknameChangedAt = null;
     clearLocal(); emit(); rerender();
   };
 

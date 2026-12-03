@@ -572,6 +572,10 @@ a.card:hover, button.card:hover { transform: translateY(-2px); box-shadow: var(-
 .rw-badge.got span { color: var(--ink-2); }
 .rw-badge.lock { background: var(--well); color: var(--ink-3); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.nick-card { padding: 18px 20px; margin-bottom: 18px; max-width: 520px; }
+.nick-row { display: flex; gap: 8px; }
+.nick-row input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-s); background: var(--card); color: var(--ink); font: inherit; }
+.nick-row input:disabled { background: var(--well); color: var(--ink-3); }
 .rw-mini { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 @media print { .rewards, .rw-mini { display: none !important; } }
 @media print {

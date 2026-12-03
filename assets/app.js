@@ -619,6 +619,7 @@
       '<div class="nb-head" data-enter><div><div class="kicker">My Learning</div><h1 style="margin-top:12px">' + esc(cl.name || '학습자') + '님의 학습 기록</h1>' +
         '<p class="lede" style="margin-top:10px">완료한 Day·퀴즈 결과·단어장이 계정에 저장돼서, 다른 PC나 휴대폰에서 로그인해도 이어서 공부할 수 있어요.</p></div>' +
         '<button class="btn" type="button" id="logoutBtn">로그아웃</button></div>' +
+      nickCard(cl) +
       '<div class="acct-grid">' + stats +
         '<div class="card acct-stat"><span class="kicker">퀴즈 정답률</span><b>' + (qt ? Math.round(qc / qt * 100) + '<small>%</small>' : '–') + '</b><span class="small muted">' + qn + '개 Day 퀴즈 · ' + qc + ' / ' + qt + ' 정답</span></div>' +
         '<div class="card acct-stat"><span class="kicker">내 단어장</span><b>' + words.length + '<small> 단어</small></b><span class="small muted">외웠어요 ' + known + '개</span></div>' +
@@ -627,9 +628,29 @@
         return '<a class="card nb-row" href="#/' + r.lv + '/' + r.day + '" style="text-decoration:none"><b>' + esc(lvName(r.lv)) + ' Day ' + r.day + '</b><span>' + esc((DZ.lessons(r.lv)[r.day - 1] || {}).title || '') + '</span><span class="chip ' + (r.c === r.t ? 'jade' : 'gold') + '">' + r.c + ' / ' + r.t + '</span></a>';
       }).join('') + '</div>' : '') +
       '<p class="small muted" style="margin-top:28px">공용 PC에서는 공부가 끝나면 꼭 로그아웃해 주세요. 로그아웃하면 이 브라우저에 남은 기록도 지워집니다(계정에는 그대로 남아요).</p>');
+    var nf = document.getElementById('nickForm');
+    if (nf) nf.onsubmit = function (e) {
+      e.preventDefault();
+      var msg = document.getElementById('eNickSave'), btn = document.getElementById('nickBtn');
+      msg.textContent = ''; btn.disabled = true;
+      cl.setNickname(nf.nick.value).then(function () { DZ.toast('닉네임을 바꿨어요'); viewAccount(); },
+        function (err) { btn.disabled = false; msg.textContent = err.message; });
+    };
     document.getElementById('logoutBtn').onclick = function () {
       cl.logout().then(function () { DZ.toast('로그아웃했어요'); location.hash = '#/'; });
     };
+  }
+
+  // 마이페이지 닉네임 카드 (D-26): 표시용 이름, 30일에 1회 변경
+  function nickCard(cl) {
+    var wait = cl.nicknameWait();
+    return '<form class="card nick-card" id="nickForm" novalidate>' +
+      '<div class="kicker">닉네임</div>' +
+      '<p class="small muted" style="margin:6px 0 10px">화면에 보이는 이름이에요. 로그인은 지금처럼 이름과 생년월일로 하고, 닉네임은 로그인에 쓰이지 않아요. 실명은 쓰지 않는 걸 권해요.</p>' +
+      '<div class="nick-row"><label class="sr" for="nickInput">닉네임</label><input id="nickInput" name="nick" maxlength="12" value="' + esc(cl.nickname || '') + '" placeholder="2~12자"' + (wait ? ' disabled' : '') + '>' +
+      '<button class="btn" type="submit" id="nickBtn"' + (wait ? ' disabled' : '') + '>저장</button></div>' +
+      '<div class="small muted" style="margin-top:8px">' + (wait ? '다음 변경은 ' + wait + '일 뒤에 할 수 있어요.' : '2~12자 · 다른 사람과 겹치지 않게 · 변경은 30일에 한 번') + '</div>' +
+      '<div class="err" id="eNickSave" role="alert"></div></form>';
   }
 
   function viewLogin() {
@@ -638,13 +659,14 @@
       '<div class="login-wrap" data-enter>' +
         '<div><div class="kicker">Daily 中文 · 사내 중국어 학습지</div><h1 style="margin-top:12px">' + (mode === 'login' ? '로그인하고<br>오늘의 학습지 펼치기' : '처음 오셨나요?<br>이름만 있으면 돼요') + '</h1>' +
           '<p class="lede" style="margin-top:12px">이름과 생년월일만으로 ' + (mode === 'login' ? '로그인' : '가입') + '해요. 완료한 Day, 퀴즈 결과, 내 단어장이 계정에 저장돼 어느 기기에서든 이어서 공부할 수 있어요.</p>' +
-          '<ul class="login-notes"><li>생년월일은 서버에 저장되지 않아요. 로그인 확인용 암호로만 바뀌어 쓰여요.</li><li>이 브라우저에 쌓아 둔 기록은 로그인하면 계정으로 옮겨져요.</li><li>이름·생년월일을 아는 사람은 로그인할 수 있으니 공용 PC에서는 꼭 로그아웃하세요.</li></ul></div>' +
+          '<ul class="login-notes"><li>생년월일은 서버에 저장되지 않아요. 로그인 확인용 암호로만 바뀌어 쓰여요.</li><li>로그인은 이름과 생년월일로 해요. 닉네임은 화면에 보이는 이름일 뿐 로그인에는 쓰이지 않아요.</li><li>이 브라우저에 쌓아 둔 기록은 로그인하면 계정으로 옮겨져요.</li><li>이름·생년월일을 아는 사람은 로그인할 수 있으니 공용 PC에서는 꼭 로그아웃하세요.</li></ul></div>' +
         '<form class="card login-card" id="loginForm" novalidate>' +
           '<div class="seg" role="tablist" aria-label="로그인 또는 가입"><button type="button" role="tab" data-m="login" aria-pressed="' + (mode === 'login') + '">로그인</button><button type="button" role="tab" data-m="signup" aria-pressed="' + (mode === 'signup') + '">처음이에요 (가입)</button></div>' +
           '<label class="field">이름<input name="name" autocomplete="name" maxlength="20" required placeholder="예: 김민수"></label>' +
           '<div class="err" id="eName" role="alert"></div>' +
           '<label class="field">생년월일 8자리<input name="birth" inputmode="numeric" autocomplete="bday" maxlength="10" required placeholder="예: 19900115"></label>' +
           '<div class="err" id="eBirth" role="alert"></div>' +
+          (mode === 'signup' ? '<label class="field">닉네임 <span class="small muted">(선택 · 2~12자)</span><input name="nick" maxlength="12" autocomplete="nickname" placeholder="비우면 자동으로 정해져요"></label><div class="small muted" style="margin-top:6px">실명 대신 쓸 이름을 권해요. 나중에 내 학습 기록에서 바꿀 수 있어요.</div><div class="err" id="eNick" role="alert"></div>' : '') +
           '<button class="btn primary" type="submit" id="loginBtn" style="width:100%;margin-top:18px">' + (mode === 'login' ? '로그인' : '가입하고 시작하기') + '</button>' +
           '<div class="err" id="eForm" role="alert" style="margin-top:10px"></div>' +
         '</form>' +
@@ -655,13 +677,14 @@
     document.getElementById('loginForm').onsubmit = function (e) {
       e.preventDefault();
       var f = e.target, name = f.name.value.trim(), birth = cl.checkBirth(f.birth.value);
-      ['eName', 'eBirth', 'eForm'].forEach(function (id) { document.getElementById(id).textContent = ''; });
-      var bad = false;
+      ['eName', 'eBirth', 'eForm', 'eNick'].forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = ''; });
+      var bad = false, nick = f.nick ? f.nick.value.trim() : '';
+      if (mode === 'signup' && nick) { var ne = cl.checkNickname(nick); if (ne) { document.getElementById('eNick').textContent = ne; bad = true; } }
       if (!name || name.length < 2) { document.getElementById('eName').textContent = '이름을 2자 이상 입력해 주세요.'; bad = true; }
       if (!birth) { document.getElementById('eBirth').textContent = '생년월일을 19900115처럼 8자리 숫자로 입력해 주세요.'; bad = true; }
       if (bad) return;
       var btn = document.getElementById('loginBtn'); btn.disabled = true; btn.textContent = '확인하는 중…';
-      (mode === 'login' ? cl.login(name, birth) : cl.signup(name, birth)).then(function () {
+      (mode === 'login' ? cl.login(name, birth) : cl.signup(name, birth, nick)).then(function () {
         DZ.toast(mode === 'login' ? '환영해요, ' + name + '님!' : '가입 완료! 오늘부터 기록이 저장돼요');
         var next = null; try { next = sessionStorage.getItem('dailyzh:next'); sessionStorage.removeItem('dailyzh:next'); } catch (e) { /* noop */ }
         if (location.hash === (next || '#/')) route(); else location.hash = next || '#/';
