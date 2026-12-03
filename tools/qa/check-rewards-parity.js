@@ -12,6 +12,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const MIG = 'supabase/migrations/2026-12-03-board-stars.sql';
 const MIG_LIB = 'supabase/migrations/2026-12-04-library-weekly.sql';
+const MIG_ITEMS = 'supabase/migrations/2026-12-04-library-samples.sql';
 let fails = 0;
 const fail = (m) => { fails++; console.log('✗ ' + m); };
 const ok = (m) => console.log('✓ ' + m);
@@ -42,8 +43,8 @@ const sqlHol = hb ? [...hb[1].matchAll(/'(\d{4}-\d\d-\d\d)'/g)].map((m) => m[1])
 const jsHol = ((C.schedule && C.schedule.holidays) || []).slice().sort();
 JSON.stringify(sqlHol) === JSON.stringify(jsHol) ? ok('휴일 ' + jsHol.length + '개 일치') : fail('휴일 불일치\n  curriculum.js: ' + jsHol + '\n  SQL: ' + sqlHol);
 
-const sqlLib = read(MIG_LIB);
-const ib = sqlLib.match(/insert into public\.star_items \(id, title, cost, release_on\) values([\s\S]*?)on conflict/);
+const sqlLib = read(MIG_LIB), sqlItemsSrc = read(MIG_ITEMS); // 항목 목록의 기준은 가장 최근 항목 마이그레이션
+const ib = sqlItemsSrc.match(/insert into public\.star_items \(id, title, cost, release_on\) values([\s\S]*?)on conflict/);
 const sqlItems = ib ? [...ib[1].matchAll(/\('([^']+)',\s*'[^']*',\s*(\d+),\s*date '(\d{4}-\d\d-\d\d)'\)/g)].map((m) => m[1] + ':' + m[2] + ':' + m[3]).sort() : [];
 const jsItems = win.DZ_LIBRARY.items.map((i) => i.id + ':' + i.cost + ':' + i.release).sort();
 JSON.stringify(sqlItems) === JSON.stringify(jsItems) ? ok('열람 항목·가격·공개일 ' + jsItems.length + '개 일치') : fail('열람 항목·가격·공개일 불일치\n  library-config.js: ' + jsItems + '\n  SQL: ' + sqlItems);
@@ -53,7 +54,7 @@ win.DZ_LIBRARY.items.every((i) => cats.indexOf(i.kind) >= 0 && /^\d{4}-\d\d-\d\d
 function parse2(s) { const p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
 
 const schema = read('supabase/schema.sql');
-[[MIG, sql], [MIG_LIB, sqlLib]].forEach(([f, s]) => schema.includes(s.trim()) ? ok('schema.sql 에 ' + path.basename(f) + ' 내용 포함') : fail('schema.sql 끝에 ' + f + ' 내용이 그대로 들어 있지 않음(합치기 필요)'));
+[[MIG, sql], [MIG_LIB, sqlLib], [MIG_ITEMS, sqlItemsSrc]].forEach(([f, s]) => schema.includes(s.trim()) ? ok('schema.sql 에 ' + path.basename(f) + ' 내용 포함') : fail('schema.sql 끝에 ' + f + ' 내용이 그대로 들어 있지 않음(합치기 필요)'));
 
 // ── 2) 동적 비교용 사례 ──
 let seed = 20261203;

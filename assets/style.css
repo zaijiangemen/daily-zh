@@ -729,5 +729,17 @@ body.locked .foot .legend { display: none; }
 .lib-item.open { border-color: var(--jade); }
 .lib-body p { margin: 0 0 8px; line-height: 1.8; }
 .lib-act { display: flex; gap: 8px; flex-wrap: wrap; }
+.lib-wide { grid-column: 1 / -1; }
+.lib-zh { font-family: var(--zh); font-size: 19px; line-height: 2; max-width: 46em; }
+.lib-zh p { margin: 0 0 12px; }
+.lib-zh .lib-py { font: 15px/1.7 var(--sans); color: var(--ink-2); }
+.lib-more { border-top: 1px solid var(--line); padding-top: 10px; }
+.lib-more summary { cursor: pointer; font-weight: 700; min-height: 36px; display: flex; align-items: center; }
+.lib-more p { margin: 8px 0; line-height: 1.85; max-width: 46em; }
+.lib-words, .lib-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.lib-words li { display: grid; grid-template-columns: minmax(70px, 120px) minmax(90px, 150px) minmax(0, 1fr); gap: 4px 12px; align-items: baseline; padding: 6px 10px; border-radius: var(--r-s); background: var(--well); }
+.lib-words b { font-size: 17px; }
+.lib-list li { line-height: 1.7; }
+@media (max-width: 560px) { .lib-words li { grid-template-columns: minmax(0, 1fr); } .lib-zh { font-size: 18px; } }
 @media print { .opt-card, .bd-grid, .lib-grid { display: none !important; } }
 .bd-nick em, .bd-week em { font-style: normal; margin-left: 4px; }

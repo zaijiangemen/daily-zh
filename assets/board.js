@@ -121,15 +121,25 @@
   function itemCard(it, st, busyId, armedId) {
     var opened = st.opened.indexOf(it.id) >= 0, kind = catName(it.kind);
     if (opened) {
-      return '<article class="card lib-item open"><div class="lib-top"><span class="chip jade">' + kind + ' · 열었어요</span><h3>' + esc(it.title) + '</h3></div>' +
-        '<div class="lib-body">' + it.body.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div></article>';
+      var more = function (label, html) { return html ? '<details class="lib-more"><summary>' + label + '</summary>' + html + '</details>' : ''; };
+      var wordsHtml = (it.words || []).length ? '<ul class="lib-words">' + it.words.map(function (w) {
+        return '<li><b class="zh" lang="zh-Hans">' + esc(w[0]) + '</b><span>' + esc(w[1]) + '</span><span>' + esc(w[2]) + '</span></li>'; }).join('') + '</ul>' : '';
+      return '<article class="card lib-item open lib-wide"><div class="lib-top"><span class="chip jade">' + kind + ' · 열었어요</span><h3>' + esc(it.title) + '</h3>' +
+        (it.meta ? '<p class="small muted">' + esc(it.meta) + '</p>' : '') + '</div>' +
+        '<div class="lib-body lib-zh zh" lang="zh-Hans">' + (it.zh || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') +
+          (it.py || []).map(function (p) { return '<p class="lib-py">' + esc(p) + '</p>'; }).join('') + '</div>' +
+        more('한국어 풀이', (it.ko || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('')) +
+        more('핵심 단어', wordsHtml) +
+        more('읽는 포인트', (it.points || []).length ? '<ul class="lib-list">' + it.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' : '') +
+        more('출처', (it.source || []).length ? '<ul class="lib-list small muted">' + it.source.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' : '') +
+        '</article>';
     }
     var short = it.cost - st.available;
     var btn;
     if (short > 0) btn = '<button class="btn" type="button" disabled>별이 ' + short + '개 더 필요해요</button>';
     else if (armedId === it.id) btn = '<button class="btn primary" type="button" data-spend="' + esc(it.id) + '"' + (busyId ? ' disabled' : '') + '>별 ' + it.cost + '개 쓰고 열기 (확인)</button> <button class="btn quiet" type="button" data-cancel>취소</button>';
     else btn = '<button class="btn" type="button" data-arm="' + esc(it.id) + '">★ ' + it.cost + ' 로 열기</button>';
-    return '<article class="card lib-item"><div class="lib-top"><span class="chip gold">' + kind + ' · ★ ' + it.cost + '</span><h3>' + esc(it.title) + '</h3></div>' +
+    return '<article class="card lib-item"><div class="lib-top"><span class="chip gold">' + kind + ' · ★ ' + it.cost + '</span><h3>' + esc(it.title) + '</h3>' + (it.meta ? '<p class="small muted">' + esc(it.meta) + '</p>' : '') + '</div>' +
       '<p class="small muted">잠겨 있어요. 별을 쓰면 열려요(한 번 열면 다시 열어도 별이 더 쓰이지 않아요).</p><div class="lib-act">' + btn + '</div></article>';
   }
   var CATS = (window.DZ_LIBRARY && window.DZ_LIBRARY.categories) || [];
