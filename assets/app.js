@@ -49,8 +49,11 @@
     var day = Math.max(1, td), L = lessons[day - 1], mid = LV !== 'beginner';
     var story = DZ.extra('stories', day, LV), hz = DZ.extra('hanzi', day, LV), bz = DZ.extra('buzz', day, LV);
     var ln = DZ.extra('lines', day, LV), idm = DZ.extra('idioms', day, LV);
-    var d = S.prettyDate(dates[day - 1]);
-    var dm = dates[day - 1].split('-');
+    // 발송 방식이 정해지기 전이라 카드에는 학습 일정 날짜가 아니라 '오늘 날짜'를 보여 준다.
+    var now = new Date(), tp = function (n) { return (n < 10 ? '0' : '') + n; };
+    var todayStr = now.getFullYear() + '-' + tp(now.getMonth() + 1) + '-' + tp(now.getDate());
+    var d = S.prettyDate(todayStr);
+    var dm = todayStr.split('-');
     var big = mid ? (idm ? Array.from(idm.zh)[0] : '文') : (hz ? Array.from(hz.radical)[0] : '学');
 
     var hero =
@@ -68,7 +71,7 @@
         '</div>' +
         '<div class="card today-card">' +
           '<div class="bigzh" aria-hidden="true">' + esc(big) + '</div>' +
-          '<div class="date"><span class="seal">' + (+dm[1]) + '月<br>' + (+dm[2]) + '日</span><div><b>' + (td ? esc(lvName()) + ' · DAY ' + day : '첫 발송 ' + esc(d)) + '</b><div class="small" style="color:#CFC6B8">' + esc(d) + ' · 약 ' + L.minutes + '분</div></div></div>' +
+          '<div class="date"><span class="seal">' + (+dm[1]) + '月<br>' + (+dm[2]) + '日</span><div><b>' + esc(lvName()) + ' · DAY ' + day + '</b><div class="small" style="color:#CFC6B8">' + esc(d) + ' · 약 ' + L.minutes + '분</div></div></div>' +
           '<h2>' + esc(L.title) + '</h2><div class="sub">' + esc(L.subtitle) + '</div>' +
           '<ul class="today-list">' +
             '<li><span>이야기</span>' + esc(story ? story.title : '') + '</li>' +
