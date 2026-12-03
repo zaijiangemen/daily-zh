@@ -31,7 +31,13 @@
     if (DZ.cloud) DZ.cloud.setDone(level, day, i < 0);
     return i < 0;
   }
-  function currentDay() { return Math.max(1, DZ.todayDay(LV)); }
+  // 발송 일정이 정해지기 전이라 '오늘의 Day'는 날짜가 아니라 내 진행 기준: 아직 마치지 않은 가장 앞의 Day(다 마쳤으면 마지막 Day).
+  function nextDay(level) {
+    var n = DZ.lessons(level).length, set = doneSet(level);
+    for (var i = 1; i <= n; i++) { if (!set.some(function (x) { return +x === i; })) return i; }
+    return Math.max(1, n);
+  }
+  function currentDay() { return nextDay(LV); }
 
   function setNav(key) {
     document.querySelectorAll('#nav a').forEach(function (a) {
@@ -45,8 +51,10 @@
   // ═════════════════ 홈 ═════════════════
   function viewHome() {
     setNav('home');
-    var lessons = DZ.lessons(LV), dates = DZ.dates(LV), td = DZ.todayDay(LV);
-    var day = Math.max(1, td), L = lessons[day - 1], mid = LV !== 'beginner';
+    var lessons = DZ.lessons(LV), doneN = doneSet(LV).length;
+    var day = nextDay(LV), L = lessons[day - 1], mid = LV !== 'beginner';
+    var allDone = doneN >= lessons.length;
+    var goLabel = !doneN ? 'Day 1 시작하기' : allDone ? 'Day ' + day + ' 다시 보기' : 'Day ' + day + ' 이어서 학습';
     var story = DZ.extra('stories', day, LV), hz = DZ.extra('hanzi', day, LV), bz = DZ.extra('buzz', day, LV);
     var ln = DZ.extra('lines', day, LV), idm = DZ.extra('idioms', day, LV);
     // 발송 방식이 정해지기 전이라 카드에는 학습 일정 날짜가 아니라 '오늘 날짜'를 보여 준다.
@@ -59,7 +67,7 @@
     var hero =
       '<section class="home-hero" data-enter>' +
         '<div>' +
-          '<div class="kicker">사내 중국어 학습지 · 매일 아침 메일 발송</div>' +
+          '<div class="kicker">사내 중국어 학습지</div>' +
           (LV === 'advanced' ? '<h1>토론하고, 쓰고,<br>깊이 읽는 <em>중국어</em></h1>' : mid ? '<h1>명대사로 읽는<br>요즘 <em>중국어</em></h1>' : '<h1>하루 15분,<br>읽으면서 시작하는 <em>중국어</em></h1>') +
           '<p class="lede">' + (LV === 'advanced'
             ? '고급은 90일. 사회 이슈 찬반 토론, 서면어와 비즈니스 문서, 현대 문학과 고전 명구, 사설·리포트 읽기까지 — HSK 5~6급 수준의 중국어를 매일 한 편씩.'
@@ -67,11 +75,11 @@
             ? '중급은 90일. 드라마·영화 명대사와 커뮤니티 유행 대사, 성어 이야기, 짧은 읽기와 회의·출장 회화까지 — 실제로 쓰이는 중국어를 텍스트로 매일 조금씩.'
             : '이야기 한 편으로 흥미를 열고, 단어·대화·한자 풀이·요즘 유행어까지. 소리 내지 않아도 자리에서 텍스트로 공부할 수 있게 짰어요. 단어를 누르면 발음도 들을 수 있어요.') + '</p>' +
           '<div class="seg lv-switch" id="lvSwitch" role="group" aria-label="레벨 선택" style="margin-top:22px"></div>' +
-          '<div class="actions"><a class="btn primary" href="#/' + LV + '/' + day + '">' + (td ? '오늘 학습지 펼치기' : 'Day 1 미리 보기') + '</a><a class="btn" href="#/' + LV + '">' + esc(lvName()) + ' ' + lvCount() + '일 과정 보기</a></div>' +
+          '<div class="actions"><a class="btn primary" href="#/' + LV + '/' + day + '">' + goLabel + '</a><a class="btn" href="#/' + LV + '">' + esc(lvName()) + ' ' + lvCount() + '일 과정 보기</a></div>' +
         '</div>' +
         '<div class="card today-card">' +
           '<div class="bigzh" aria-hidden="true">' + esc(big) + '</div>' +
-          '<div class="date"><span class="seal">' + (+dm[1]) + '月<br>' + (+dm[2]) + '日</span><div><b>' + esc(lvName()) + ' · DAY ' + day + '</b><div class="small" style="color:#CFC6B8">' + esc(d) + ' · 약 ' + L.minutes + '분</div></div></div>' +
+          '<div class="date"><span class="seal">' + (+dm[1]) + '月<br>' + (+dm[2]) + '日</span><div><b>' + esc(lvName()) + ' · DAY ' + day + (allDone ? ' · 모두 완료' : doneN ? ' · 이어서' : '') + '</b><div class="small" style="color:#CFC6B8">' + esc(d) + ' · 약 ' + L.minutes + '분</div></div></div>' +
           '<h2>' + esc(L.title) + '</h2><div class="sub">' + esc(L.subtitle) + '</div>' +
           '<ul class="today-list">' +
             '<li><span>이야기</span>' + esc(story ? story.title : '') + '</li>' +
@@ -113,7 +121,7 @@
       '<section class="band" style="padding-top:0"><div class="band-head"><div><div class="kicker">단계별 과정</div><h2 style="margin-top:10px">초급에서 비즈니스까지</h2></div></div>' +
         '<div class="steps">' + C.levels.map(function (l, i) {
           var n = lvCount(l.id);
-          return '<a class="card step' + (l.id === LV ? ' open' : '') + '" href="#/' + l.id + '"><span class="no">STEP 0' + (i + 1) + '</span><h3>' + esc(l.name) + '</h3><span class="hsk">' + esc(l.hsk) + '</span><p>' + esc(l.desc) + '</p><span><span class="chip">' + (n ? n + '일 과정' : '준비 중') + '</span></span></a>';
+          return '<a class="card step' + (l.id === LV ? ' open' : '') + '" href="#/' + l.id + '"><span class="no">STEP 0' + (i + 1) + '</span><h3>' + esc(l.name) + '</h3><span class="hsk">' + esc(l.hsk) + '</span><p>' + esc(l.desc) + '</p><span><span class="chip">' + (n ? (doneSet(l.id).length ? doneSet(l.id).length + ' / ' + n + '일 완료' : n + '일 과정') : '준비 중') + '</span></span></a>';
         }).join('') + '</div></section>';
 
     app.innerHTML = wrapPage(hero + DZ.rewards.band() + features + flow + steps);
@@ -129,7 +137,7 @@
   function viewLevel(id) {
     var lv = DZ.level(id); if (!lv) return viewHome();
     setNav('course'); setLevel(id);
-    var lessons = DZ.lessons(id), dates = DZ.dates(id), td = DZ.todayDay(id), done = doneSet(id).length;
+    var lessons = DZ.lessons(id), dates = DZ.dates(id), td = doneSet(id).length >= lessons.length ? 0 : nextDay(id), done = doneSet(id).length;
     var mods = lv.modules.map(function (m) {
       var head = '<div class="module-head"><h2>' + esc(m.name) + '</h2><span class="chip ' + (m.status === 'open' ? 'red' : '') + '">Day ' + esc(m.days) + (m.status === 'open' ? '' : ' · 준비 중') + '</span></div>';
       if (m.status !== 'open' || !lessons.length) {
@@ -140,7 +148,7 @@
       return '<section class="module">' + head + Object.keys(weeks).map(function (w) {
         return '<div class="week-label">' + w + '주차 · ' + esc(weeks[w][0].weekTitle) + '</div><div class="days">' + weeks[w].map(function (L) {
           var cls = 'card day' + (isDone(id, L.day) ? ' done' : '') + (L.day === td ? ' is-today' : '');
-          return '<a class="' + cls + '" href="#/' + id + '/' + L.day + '"><span class="d">DAY ' + L.day + (L.day === td ? ' · 오늘' : '') + '</span><b>' + esc(L.title) + '</b><span class="s">' + esc(L.subtitle) + '</span><span class="when">' + S.prettyDate(dates[L.day - 1]) + '</span></a>';
+          return '<a class="' + cls + '" href="#/' + id + '/' + L.day + '"><span class="d">DAY ' + L.day + (L.day === td ? ' · 이어서' : '') + '</span><b>' + esc(L.title) + '</b><span class="s">' + esc(L.subtitle) + '</span><span class="when">' + S.prettyDate(dates[L.day - 1]) + '</span></a>';
         }).join('') + '</div>';
       }).join('') + '</section>';
     }).join('');
