@@ -153,7 +153,7 @@
   }
   cloud.signup = function (n, b, nick) { return enter(n, b, true, nick); };
 
-  // 닉네임 규칙(D-26 초안): 2~12자, 실명 비권장, 간단한 비속어 필터, 변경은 30일에 1회(서버가 강제)
+  // 닉네임 규칙(D-26): 2~12자, 중복 불가, 실명 비권장, 간단한 비속어 필터. 변경 횟수 제한 없음
   cloud.NICK = { min: 2, max: 12, blocked: ['씨발', '시발', '병신', '개새', '지랄', 'fuck', 'shit', '운영자', '관리자', 'admin'] };
   cloud.checkNickname = function (n) {
     n = String(n || '').trim();
@@ -162,11 +162,6 @@
     if (cloud.NICK.blocked.some(function (w) { return low.indexOf(w) >= 0; })) return '사용할 수 없는 말이 들어 있어요. 다른 닉네임을 써 주세요.';
     return '';
   };
-  cloud.nicknameWait = function () { // 다음 변경까지 남은 일수(0이면 지금 변경 가능)
-    if (!cloud.nicknameChangedAt) return 0;
-    var left = 30 - Math.floor((Date.now() - Date.parse(cloud.nicknameChangedAt)) / 86400000);
-    return left > 0 ? left : 0;
-  };
   cloud.setNickname = async function (n) {
     n = String(n || '').trim();
     var bad = cloud.checkNickname(n); if (bad) throw new Error(bad);
@@ -174,7 +169,6 @@
     var r = await cloud.client.from('profiles').update({ nickname: n }).eq('id', cloud.user.id).select('nickname,nickname_changed_at').maybeSingle();
     if (r.error) {
       var m = String(r.error.message || '');
-      if (/nickname_rate_limit/.test(m)) throw new Error('닉네임은 30일에 한 번만 바꿀 수 있어요.');
       if (r.error.code === '23505' || /duplicate|unique/i.test(m)) throw new Error('이미 쓰고 있는 닉네임이에요. 다른 이름을 써 주세요.');
       if (/column|schema cache/i.test(m)) throw new Error('닉네임 기능이 아직 서버에 준비되지 않았어요.');
       throw new Error(friendly(r.error));

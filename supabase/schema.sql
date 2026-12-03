@@ -117,7 +117,7 @@ create unique index if not exists profiles_nickname_key on public.profiles (lowe
 revoke update on public.profiles from authenticated;
 grant update (nickname, last_seen_at) on public.profiles to authenticated;
 
--- 변경 제한: 닉네임이 바뀔 때만 30일에 1회. 변경 시각은 서버가 기록(클라이언트 값 무시)
+-- 변경 시각은 서버가 기록(클라이언트 값 무시). 변경 횟수 제한은 없음(2026-12-03-nickname-no-limit.sql)
 create or replace function public.guard_nickname()
 returns trigger
 language plpgsql
@@ -125,9 +125,6 @@ set search_path = ''
 as $$
 begin
   if new.nickname is distinct from old.nickname then
-    if old.nickname_changed_at is not null and now() - old.nickname_changed_at < interval '30 days' then
-      raise exception 'nickname_rate_limit' using errcode = 'P0001';
-    end if;
     new.nickname_changed_at := now();
   else
     new.nickname_changed_at := old.nickname_changed_at;

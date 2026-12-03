@@ -641,15 +641,14 @@
     };
   }
 
-  // 마이페이지 닉네임 카드 (D-26): 표시용 이름, 30일에 1회 변경
+  // 마이페이지 닉네임 카드 (D-26): 표시용 이름, 변경 횟수 제한 없음
   function nickCard(cl) {
-    var wait = cl.nicknameWait();
     return '<form class="card nick-card" id="nickForm" novalidate>' +
       '<div class="kicker">닉네임</div>' +
       '<p class="small muted" style="margin:6px 0 10px">화면에 보이는 이름이에요. 로그인은 지금처럼 이름과 생년월일로 하고, 닉네임은 로그인에 쓰이지 않아요. 실명은 쓰지 않는 걸 권해요.</p>' +
-      '<div class="nick-row"><label class="sr" for="nickInput">닉네임</label><input id="nickInput" name="nick" maxlength="12" value="' + esc(cl.nickname || '') + '" placeholder="2~12자"' + (wait ? ' disabled' : '') + '>' +
-      '<button class="btn" type="submit" id="nickBtn"' + (wait ? ' disabled' : '') + '>저장</button></div>' +
-      '<div class="small muted" style="margin-top:8px">' + (wait ? '다음 변경은 ' + wait + '일 뒤에 할 수 있어요.' : '2~12자 · 다른 사람과 겹치지 않게 · 변경은 30일에 한 번') + '</div>' +
+      '<div class="nick-row"><label class="sr" for="nickInput">닉네임</label><input id="nickInput" name="nick" maxlength="12" value="' + esc(cl.nickname || '') + '" placeholder="2~12자">' +
+      '<button class="btn" type="submit" id="nickBtn">저장</button></div>' +
+      '<div class="small muted" style="margin-top:8px">2~12자 · 다른 사람과 겹치지 않게 · 언제든 바꿀 수 있어요</div>' +
       '<div class="err" id="eNickSave" role="alert"></div></form>';
   }
 
