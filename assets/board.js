@@ -46,6 +46,37 @@
     };
   }
 
+  // ───────── 홈 화면: 랭킹 요약(최다 1위만) ─────────
+  function dash() {
+    return '<aside class="card rw-board" id="rwBoard" aria-labelledby="rwbTitle"><div class="kicker">함께 하는 랭킹</div>' +
+      '<h2 id="rwbTitle" style="margin-top:6px;font-size:22px">최다 기록</h2>' +
+      '<div id="rwbBody" role="status"><p class="small muted">불러오는 중…</p></div></aside>';
+  }
+  function fillDash() {
+    var body = document.getElementById('rwbBody'); if (!body) return;
+    DZ.cloud.rpc('board_all').then(function (b) {
+      var el = document.getElementById('rwbBody'); if (!el) return;
+      var me = b.me || {};
+      function lead(label, rows, unit) {
+        var r = (rows || [])[0];
+        if (!r) return '<li><b>' + esc(label) + '</b><span class="small muted">아직 없어요</span></li>';
+        var t = titleOf(r.stars || 0);
+        return '<li><b>' + esc(label) + '</b><span class="rwb-nick">' + esc(r.nick) + (r.me ? ' <em class="chip jade">나</em>' : '') + '<small>' + esc(t.mark + ' ' + t.name) + '</small></span><strong>' + r.value + '<small>' + esc(unit) + '</small></strong></li>';
+      }
+      var wk = (b.week || []).length;
+      el.removeAttribute('role');
+      el.innerHTML = '<ul class="rwb-list">' + lead('최다 연속 학습', b.streak, '일') + lead('최다 출석', b.attend, '일') + lead('별 최다', b.stars, '개') +
+        '<li><b>이번 주 개근</b><span class="small muted">지난 평일을 모두 마친 사람</span><strong>' + wk + '<small>명</small></strong></li></ul>' +
+        '<p class="small muted rwb-me">' + (me.rank_streak ? '내 연속 학습은 ' + me.rank_streak + '위쯤이에요.' : '첫 Day를 마치면 내 자리가 생겨요.') +
+        (me.on_board ? '' : ' 지금은 비공개라 이름은 나오지 않아요.') + '</p>' +
+        '<p class="small rwb-link"><a href="#/board">랭킹 전체 보기</a> · <a href="#/library">별 서재</a></p>';
+    }, function (err) {
+      var el = document.getElementById('rwbBody'); if (!el) return;
+      el.removeAttribute('role');
+      el.innerHTML = '<p class="small muted">' + (err.unavailable ? '랭킹을 준비하고 있어요. 곧 만나요.' : '지금은 랭킹을 불러오지 못했어요. 잠시 후 다시 열어 주세요.') + '</p>';
+    });
+  }
+
   // ───────── 랭킹 화면 ─────────
   function boardList(rows, unit) {
     if (!rows.length) return '<p class="small muted bd-none">아직 올라온 사람이 없어요. 공개를 켜고 첫 Day를 마치면 가장 먼저 이름을 올릴 수 있어요.</p>';
@@ -138,7 +169,7 @@
   }
 
   DZ.board = {
-    optCard: optCard, bindOpt: bindOpt,
+    optCard: optCard, bindOpt: bindOpt, dash: dash, fillDash: fillDash,
     show: function (kind, app, wrap) { (kind === 'library' ? showLibrary : showBoard)(app, wrap); },
     library: LIB,
   };

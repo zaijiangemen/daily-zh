@@ -576,6 +576,35 @@ a.card:hover, button.card:hover { transform: translateY(-2px); box-shadow: var(-
 .nick-row { display: flex; gap: 8px; }
 .nick-row input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-s); background: var(--card); color: var(--ink); font: inherit; }
 .nick-row input:disabled { background: var(--well); color: var(--ink-3); }
+/* 홈: 학습 도장(절반) + 랭킹 요약. 좁은 화면에서는 위아래로 */
+.rw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.rw-grid.solo { grid-template-columns: minmax(0, 1fr); }
+.rw-grid .rw-card { padding: 20px; }
+.rw-grid .rw-head { gap: 12px; }
+.rw-grid .rw-seal { width: 48px; height: 48px; font-size: 26px; }
+.rw-grid .rw-stats { gap: 8px; margin-top: 14px; }
+.rw-grid .rw-stats div { padding: 8px 6px; }
+.rw-grid .rw-stats b { font-size: 22px; }
+.rw-grid .rw-stats span { font-size: 12px; }
+.rw-grid .rw-week { margin-top: 12px; gap: 4px; }
+.rw-grid .rw-week i { width: 32px; height: 32px; }
+.rw-board { padding: 20px; display: flex; flex-direction: column; }
+.rwb-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.rwb-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 10px 12px; border-radius: var(--r-s); background: var(--well); }
+.rwb-list b { grid-column: 1 / -1; font-size: 13px; color: var(--ink-2); }
+.rwb-nick { font-weight: 700; overflow-wrap: anywhere; }
+.rwb-nick small { margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.rwb-nick em { font-style: normal; margin-left: 4px; }
+.rwb-list strong { font: 700 20px var(--serif); text-align: right; }
+.rwb-list strong small { font: 600 12px var(--sans); color: var(--ink-2); margin-left: 2px; }
+.rwb-me { margin-top: 12px; }
+.rwb-link { margin-top: auto; padding-top: 10px; }
+@media (max-width: 860px) { .rw-grid { grid-template-columns: minmax(0, 1fr); } }
+/* 마이페이지: 닉네임·랭킹 공개 카드를 PC에서 같은 높이로 나란히 */
+.acct-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; margin-bottom: 18px; }
+.acct-pair .nick-card { max-width: none; margin: 0; }
+@media (max-width: 760px) { .acct-pair { grid-template-columns: minmax(0, 1fr); } }
+@media print { .rw-board { display: none !important; } }
 .rw-mini { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 @media print { .rewards, .rw-mini { display: none !important; } }
 @media print {
