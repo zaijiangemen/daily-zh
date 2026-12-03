@@ -119,7 +119,7 @@
 
   // ───────── 별 열람 화면 ─────────
   function itemCard(it, st, busyId, armedId) {
-    var opened = st.opened.indexOf(it.id) >= 0, kind = it.kind === 'essay' ? '산문' : '글귀';
+    var opened = st.opened.indexOf(it.id) >= 0, kind = catName(it.kind);
     if (opened) {
       return '<article class="card lib-item open"><div class="lib-top"><span class="chip jade">' + kind + ' · 열었어요</span><h3>' + esc(it.title) + '</h3></div>' +
         '<div class="lib-body">' + it.body.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div></article>';
@@ -132,11 +132,34 @@
     return '<article class="card lib-item"><div class="lib-top"><span class="chip gold">' + kind + ' · ★ ' + it.cost + '</span><h3>' + esc(it.title) + '</h3></div>' +
       '<p class="small muted">잠겨 있어요. 별을 쓰면 열려요(한 번 열면 다시 열어도 별이 더 쓰이지 않아요).</p><div class="lib-act">' + btn + '</div></article>';
   }
+  var CATS = (window.DZ_LIBRARY && window.DZ_LIBRARY.categories) || [];
+  function catName(id) { var c = CATS.filter(function (x) { return x.id === id; })[0]; return c ? c.name : id; }
+  function dateKo(s) {
+    var p = s.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return (+p[1]) + '월 ' + (+p[2]) + '일(' + '일월화수목금토'.charAt(d.getDay()) + ')';
+  }
   function showLibrary(app, wrap) {
-    var cl = DZ.cloud, armed = null, msg = '';
+    var cl = DZ.cloud, armed = null, msg = '', cat = 'all';
     var base = head('Stars', '별 서재', '모은 별로 글귀와 산문을 열어 볼 수 있어요. 열어도 칭호와 랭킹의 누적 별은 줄지 않아요.');
     app.innerHTML = wrap(base + '<p class="muted" role="status">불러오는 중…</p>');
     var st = null;
+    // 서버가 준 공개 목록(released)이 없으면(옛 서버) 모두 공개로 본다. 이미 연 글은 공개일과 상관없이 보인다.
+    function isOpen(it) { return st.opened.indexOf(it.id) >= 0 || !st.released || st.released.indexOf(it.id) >= 0; }
+    function shown() {
+      return LIB.filter(function (it) { return isOpen(it) && (cat === 'all' || it.kind === cat); })
+        .sort(function (a, b) { return a.release < b.release ? 1 : a.release > b.release ? -1 : 0; });
+    }
+    function catTabs() {
+      if (CATS.length < 2) return '';
+      return '<div class="seg lib-cats" role="group" aria-label="카테고리">' + [{ id: 'all', name: '전체' }].concat(CATS).map(function (c) {
+        return '<button type="button" data-cat="' + esc(c.id) + '" aria-pressed="' + (cat === c.id) + '">' + esc(c.name) + '</button>';
+      }).join('') + '</div>';
+    }
+    function teaser() {
+      var next = LIB.filter(function (it) { return !isOpen(it); }).sort(function (a, b) { return a.release < b.release ? -1 : 1; })[0];
+      var empty = !shown().length ? '<p class="small muted">이 카테고리에는 아직 열 수 있는 글이 없어요.</p>' : '';
+      return empty + (next ? '<p class="small muted lib-next">다음 글은 ' + esc(dateKo(next.release)) + '에 열려요. 지난 글은 언제든 다시 열 수 있어요.</p>' : '');
+    }
     function paint(busy) {
       var t = titleOf(st.stars);
       app.innerHTML = wrap(base +
@@ -145,7 +168,9 @@
         '<div><span class="kicker">사용한 별</span><b>★ ' + st.spent + '</b></div></div>' +
         '<p class="small muted lib-note">별은 Day를 마칠 때마다 쌓여요(완료 +1, 퀴즈 만점 +1, 7일 연속 +3). 사용 가능 별 = 누적 별 − 사용한 별이에요.</p>' +
         '<div class="lib-msg" role="status" aria-live="polite">' + esc(msg) + '</div>' +
-        '<div class="lib-grid">' + LIB.map(function (it) { return itemCard(it, st, busy, armed); }).join('') + '</div>');
+        catTabs() +
+        '<div class="lib-grid">' + shown().map(function (it) { return itemCard(it, st, busy, armed); }).join('') + '</div>' + teaser());
+      app.querySelectorAll('[data-cat]').forEach(function (b) { b.onclick = function () { cat = b.dataset.cat; armed = null; paint(); }; });
       app.querySelectorAll('[data-arm]').forEach(function (b) { b.onclick = function () { armed = b.dataset.arm; msg = ''; paint(); }; });
       app.querySelectorAll('[data-cancel]').forEach(function (b) { b.onclick = function () { armed = null; paint(); }; });
       app.querySelectorAll('[data-spend]').forEach(function (b) { b.onclick = function () { spend(b.dataset.spend); }; });
@@ -157,13 +182,14 @@
         st.stars = r.earned != null ? r.earned : st.stars; st.spent = r.spent != null ? r.spent : st.spent; st.available = r.available != null ? r.available : st.available;
         if (r.status === 'opened') { st.opened.push(id); msg = '열었어요! 별 ' + r.cost + '개를 썼어요.'; }
         else if (r.status === 'already') { if (st.opened.indexOf(id) < 0) st.opened.push(id); msg = '이미 열어 둔 글이에요. 별은 더 쓰이지 않았어요.'; }
+        else if (r.status === 'not_yet') msg = '아직 공개 전인 글이에요. 공개일이 되면 열 수 있어요.';
         else if (r.status === 'insufficient') msg = '별이 조금 모자라요. 오늘 Day를 마치면 별이 쌓여요.';
         else msg = '지금은 열 수 없는 글이에요.';
         paint();
       }, function (err) { armed = null; msg = err.unavailable ? '별 열람이 아직 서버에 준비되지 않았어요.' : err.message; paint(); });
     }
     cl.rpc('my_reward_state').then(function (s) {
-      st = { stars: s.stars, spent: s.spent, available: s.available, opened: s.opened || [] };
+      st = { stars: s.stars, spent: s.spent, available: s.available, opened: s.opened || [], released: s.released || null };
       paint();
     }, function (err) { app.innerHTML = wrap(base + (err.unavailable ? notReady('별 열람') : failBox(err))); });
   }

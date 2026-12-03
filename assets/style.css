@@ -605,6 +605,8 @@ a.card:hover, button.card:hover { transform: translateY(-2px); box-shadow: var(-
 .acct-pair .nick-card { max-width: none; margin: 0; }
 @media (max-width: 760px) { .acct-pair { grid-template-columns: minmax(0, 1fr); } }
 @media print { .rw-board { display: none !important; } }
+.lib-cats { margin: 14px 0; }
+.lib-next { margin-top: 16px; }
 .rw-mini { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 @media print { .rewards, .rw-mini { display: none !important; } }
 @media print {

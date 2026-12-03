@@ -161,6 +161,12 @@
 - 일치 검증: `node tools/qa/check-rewards-parity.js` (별 규칙·휴일·항목 가격 정적 비교 + 419개 사례로 `supabase/tests/rewards-parity.sql` 생성 → SQL Editor 실행). 별 규칙·휴일을 고칠 때는 JS와 SQL을 같이 고치고 이 도구를 다시 돌릴 것.
 - 영향: `supabase/migrations/2026-12-03-board-stars.sql`(=`schema.sql` 끝), `assets/board.js`·`library-config.js`·`cloud.js`·`app.js`·`index.html`·`style.css`.
 
+**D-33 · 별 서재: 가격 통일(3)·주 1편 공개·카테고리 (2026-12-04, 사용자 결정)**
+- 결정: ① 모든 글의 열람 가격은 **별 3개**로 같다. ② 글은 **주 1편**(전체 기준, 카테고리마다 1편이 아님)씩 월요일(KST)에 공개. ③ 지난 글은 계속 열 수 있다(놓친 사람을 벌주지 않음). ④ 카테고리(글귀·산문 등)는 화면의 탭으로만 나누고 서버는 모른다(`library-config.js`의 `categories`).
+- 구현: `star_items.release_on`(공개일). 공개일 전에는 `spend_stars`가 `not_yet`으로 거부(별 차감 안 됨), 이미 연 글은 공개일과 상관없이 계속 보임. `my_reward_state`가 `released`·`today`를 돌려주고 화면은 공개된 글만 목록에 올림. 마이그레이션 `supabase/migrations/2026-12-04-library-weekly.sql`(=`schema.sql` 끝). 공개일·가격이 JS와 SQL에서 같은지 `check-rewards-parity.js`가 비교.
+- 한계: 본문이 정적 파일에 있어(O-11) 공개일은 별 차감과 목록 노출만 막고, 개발자 도구로 본문을 미리 읽는 것은 못 막음. 진짜 잠금은 본문을 서버에 두는 O-11 방식.
+- 콘텐츠: 글귀·산문은 기억으로 쓰지 않고 출처 확인된 글만(D-07·D-10). 잡지(예: 读者)의 글은 저작권이 있어 본문 전재는 허락 필요 — 짧은 인용+직접 쓴 해설, 저작권 만료 작품, 또는 사내 이용 허락 중에서 선택(사용자 결정 대기).
+
 ---
 
 ## 미결 사항 (Open)
