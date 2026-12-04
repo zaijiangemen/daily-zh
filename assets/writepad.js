@@ -155,29 +155,43 @@
       drawGuide(); redraw();
       if (mode === 'stroke') startStroke();
     }
+    // 획순 모드: 이미 맞게 쓴 획 수(strokeDone)를 기억해 두었다가, 되돌리기 때 그 앞 획까지 보여 주고 거기서부터 다시 채점한다.
+    var strokeDone = 0, nStrokes = 1;
+    function runQuiz(from) {
+      if (!writer) return;
+      strokeDone = from;
+      writer.quiz({
+        quizStartStrokeNum: from,
+        onCorrectStroke: function (d) { strokeDone = d.strokeNum + 1; nStrokes = d.strokeNum + d.strokesRemaining + 1; },
+        onComplete: function (s) {
+          var pct = Math.max(0, Math.round(100 - (s.totalMistakes / Math.max(1, nStrokes)) * 60));
+          setScore(pct, pct >= 75 ? '획순까지 정확해요!' : '조금만 더 연습해요', '틀린 획 ' + s.totalMistakes + '번');
+        },
+      });
+    }
+    function undoStroke() {
+      if (!writer || strokeDone < 1) { DZ.toast('되돌릴 획이 없어요'); return; }
+      runQuiz(strokeDone - 1);
+      host.querySelector('#wScore').innerHTML = '<div class="ring" style="--p:0"><span>–</span></div><div><b>다 쓰면 채점해 보세요</b><div class="small muted">가이드를 숨기고 쓰면 실력 확인이 더 정확해요.</div></div>';
+    }
     function startStroke() {
+      strokeDone = 0; writer = null;
       var hostEl = host.querySelector('#hwHost');
       hostEl.innerHTML = '';
       host.querySelector('#wHelp').textContent = '획순 데이터를 불러오는 중…';
       loadHW().then(function (HW) {
         var ch = Array.from(chars[cur].zh)[0];
         writer = HW.create(hostEl, ch, { width: size, height: size, padding: size * 0.08, showOutline: guide, showCharacter: false, strokeColor: '#17140F', outlineColor: 'rgba(163,32,27,.18)', drawingColor: '#17140F', drawingWidth: Math.max(8, size * 0.04), highlightColor: '#A3201B', radicalColor: '#A3201B' });
-        var nStrokes = 1;
+        nStrokes = 1;
         host.querySelector('#wHelp').textContent = '한 획씩 바른 순서로 써 보세요. 세 번 틀리면 정답 획이 깜빡여요.';
-        writer.quiz({
-          onCorrectStroke: function (d) { nStrokes = d.strokeNum + d.strokesRemaining + 1; },
-          onComplete: function (s) {
-            var pct = Math.max(0, Math.round(100 - (s.totalMistakes / Math.max(1, nStrokes)) * 60));
-            setScore(pct, pct >= 75 ? '획순까지 정확해요!' : '조금만 더 연습해요', '틀린 획 ' + s.totalMistakes + '번');
-          },
-        });
+        runQuiz(0);
       }).catch(function () {
         host.querySelector('#wHelp').textContent = '획순 데이터를 불러오지 못했어요(인터넷 연결 필요). 자유 쓰기로 연습해 주세요.';
       });
     }
 
     host.querySelector('#wPick').onclick = function (e) { var b = e.target.closest('button'); if (b) select(+b.dataset.i); };
-    host.querySelector('#wUndo').onclick = function () { strokes.pop(); redraw(); };
+    host.querySelector('#wUndo').onclick = function () { if (mode === 'stroke') undoStroke(); else { strokes.pop(); redraw(); } };
     host.querySelector('#wClear').onclick = function () { strokes = []; redraw(); if (mode === 'stroke') startStroke(); };
     host.querySelector('#wGuide').onclick = function () {
       guide = !guide; DZ.store.set('wpGuide', guide);
