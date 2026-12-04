@@ -90,6 +90,7 @@
             chars.map(function (c, i) { return '<button type="button" data-i="' + i + '" aria-pressed="' + (i === cur) + '">' + esc(c.zh) + '</button>'; }).join('') +
           '</div>' +
           '<div class="now" id="wNow"></div>' +
+          '<div class="say-row" id="wSay"></div>' +
           '<p class="small muted" id="wHelp"></p>' +
           '<div class="score-box" id="wScore"><div class="ring" style="--p:0"><span>–</span></div><div><b>다 쓰면 채점해 보세요</b><div class="small muted">가이드를 숨기고 쓰면 실력 확인이 더 정확해요.</div></div></div>' +
           '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" id="wCheck">채점하기</button><button class="btn" type="button" id="wNext">다음 글자 →</button></div>' +
@@ -144,6 +145,12 @@
       host.querySelectorAll('#wPick button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.i === i)); });
       var c = chars[i];
       host.querySelector('#wNow').innerHTML = '<span class="zh">' + esc(c.zh) + '</span>' + (c.py ? '<span>' + window.DailyShared.tonePinyin(c.py, 'class') + '</span>' : '') + (c.ko ? '<span class="muted">' + esc(c.ko) + '</span>' : '');
+      // 듣기: 이 글자, 그리고 이 글자가 들어 있는 단어(다르면)
+      var sayBox = host.querySelector('#wSay'), hasWord = c.word && c.word !== c.zh;
+      sayBox.innerHTML = '<button class="btn sm" type="button" id="wSayCh" aria-label="' + esc(c.zh) + ' 듣기">🔊 ' + (hasWord ? '글자 듣기' : '듣기') + '</button>' +
+        (hasWord ? '<button class="btn sm" type="button" id="wSayWord" aria-label="' + esc(c.word) + ' 단어 듣기">🔊 단어 듣기 · ' + esc(c.word) + '</button>' : '');
+      sayBox.querySelector('#wSayCh').onclick = function () { DZ.tts.speak(c.zh, this); };
+      var sw = sayBox.querySelector('#wSayWord'); if (sw) sw.onclick = function () { DZ.tts.speak(c.word, this); };
       host.querySelector('#wScore').innerHTML = '<div class="ring" style="--p:0"><span>–</span></div><div><b>다 쓰면 채점해 보세요</b><div class="small muted">가이드를 숨기고 쓰면 실력 확인이 더 정확해요.</div></div>';
       drawGuide(); redraw();
       if (mode === 'stroke') startStroke();

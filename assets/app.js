@@ -571,7 +571,7 @@
       var w = DZ.dict.lookup(zh) || DZ.nb.all().filter(function (x) { return x.zh === zh; })[0];
       Array.from(zh).filter(function (c) { return DailyDict.HAN.test(c); }).forEach(function (c) {
         var cw = DZ.dict.lookup(c);
-        chars.push({ zh: c, py: (cw && cw.py) || DZ.dict.charPy[c] || '', ko: (cw && cw.ko) || (w ? zh + ' (' + w.ko + ')' : '') });
+        chars.push({ zh: c, py: (cw && cw.py) || DZ.dict.charPy[c] || '', ko: (cw && cw.ko) || (w ? zh + ' (' + w.ko + ')' : ''), word: zh });
       });
     }
     if (src) push(src);
@@ -708,10 +708,19 @@
   }
 
   // ═════════════════ 라우터 ═════════════════
+  // 뒤로 가기 때 보던 위치로 돌아오기: 기록(history) 칸마다 번호를 붙여 두고, 떠날 때 스크롤 위치를 번호별로 기억한다.
+  // 새로 이동(링크 클릭)한 칸은 state 가 비어 있으니 새 번호를 주고 맨 위에서 시작, 뒤로/앞으로 가기로 돌아온 칸은 번호가 있으니 위치를 복원한다.
+  var navSeq = Date.now(), navIdx = null, scrollPos = {};
+  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { /* noop */ }
   function route() {
     if (DZ.tts.ok) speechSynthesis.cancel();
     var raw = location.hash.replace(/^#\/?/, '');
     if (/^sec-/.test(raw)) return; // 같은 페이지 내 이동
+    if (navIdx != null) scrollPos[navIdx] = window.scrollY;
+    var hs = history.state, revisit = !!(hs && typeof hs.dzi === 'number');
+    if (revisit) { navIdx = hs.dzi; if (navIdx > navSeq) navSeq = navIdx; }
+    else { navIdx = ++navSeq; try { history.replaceState({ dzi: navIdx }, ''); } catch (e) { /* noop */ } }
+    var restoreY = revisit && scrollPos[navIdx] != null ? scrollPos[navIdx] : null;
     var parts = raw.split('#')[0].split('/').filter(Boolean);
     var anchor = raw.split('#')[1];
     var p0 = parts[0];
@@ -734,6 +743,10 @@
     else if (parts.length === 1) viewLevel(p0);
     else if (parts[2] === 'email') viewEmail(p0, +parts[1]);
     else viewLesson(p0, +parts[1]);
+    if (restoreY != null) { // 뒤로 가기: 보던 위치로(내용이 늦게 자리 잡는 경우를 위해 한 번 더)
+      window.scrollTo(0, restoreY); setTimeout(function () { window.scrollTo(0, restoreY); }, 80);
+      app.focus({ preventScroll: true }); return;
+    }
     if (anchor) { var el = document.getElementById(anchor); if (el) { setTimeout(function () { el.scrollIntoView(); }, 30); return; } }
     window.scrollTo(0, 0);
     app.focus({ preventScroll: true });
